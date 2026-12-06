@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通話録音の確認 | PuwaPuwaVoice</title>
+<!--
+  PuwaPuwaVoice 録音のサーバー保管：PC での確認ページ（AKIRA決定
+  2026-12-05 の最小実装）。
+
+  構成は HP（www.puwapuwavoice.com）が法務文書を GET /v1/policy で
+  実行時取得するのと同じ流儀で、このページも API から実行時に
+  データを取得し、静的なコピーは持たない。配置先は HP のホスティ
+  ング（例: https://www.puwapuwavoice.com/recordings）。
+
+  再生はストリーミングのみ。ダウンロード導線は置かない（提供の
+  可否は未決定事項）。
+
+  デプロイ前に下記 FIREBASE_WEB_CONFIG へ Firebase コンソールの
+  Web アプリ設定値を入れること（このリポジトリには Web アプリの
+  設定値が無いためプレースホルダにしている）。
+-->
+<style>
+  body { font-family: sans-serif; margin: 2rem auto; max-width: 720px;
+    padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.3rem; }
+  .entry { border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+    margin: 0.75rem 0; }
+  .meta { color: #666; font-size: 0.85rem; }
+  audio { width: 100%; margin-top: 0.5rem; }
+  button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
+  #status { color: #666; }
+</style>
+</head>
+<body>
+<h1>通話録音の確認</h1>
+<p id="status">読み込み中…</p>
+<div id="auth-area">
+  <button id="signin" hidden>Apple でサインイン</button>
+  <button id="signout" hidden>サインアウト</button>
+</div>
+<div id="list"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+  // デプロイ時に Firebase コンソール（プロジェクト設定 → Web アプリ）
+  // の値へ差し替える。
+  const FIREBASE_WEB_CONFIG = {
+    apiKey: "<redacted>",
+    authDomain: "puwapuwavoice.firebaseapp.com",
+    appId: "1:446611405960:web:410f9f620f5b584e15733d",
+    projectId: "puwapuwavoice",
+  };
+  const API_BASE = "https://api-blmipi3saa-an.a.run.app/v1";
+
+  firebase.initializeApp(FIREBASE_WEB_CONFIG);
+  const auth = firebase.auth();
+  const statusEl = document.getElementById("status");
+  const listEl = document.getElementById("list");
+  const signinBtn = document.getElementById("signin");
+  const signoutBtn = document.getElementById("signout");
+
+  signinBtn.addEventListener("click", async () => {
+    const provider = new firebase.auth.OAuthProvider("apple.com");
+    try { await auth.signInWithPopup(provider); }
+    catch (e) { statusEl.textContent = "サインインに失敗しました。"; }
+  });
+  signoutBtn.addEventListener("click", () => auth.signOut());
+
+  auth.onAuthStateChanged(async (user) => {
+    listEl.innerHTML = "";
+    if (!user) {
+      statusEl.textContent = "録音を確認するにはサインインしてください。";
+      signinBtn.hidden = false;
+      signoutBtn.hidden = true;
+      return;
+    }
+    signinBtn.hidden = true;
+    signoutBtn.hidden = false;
+    statusEl.textContent = "録音の一覧を取得しています…";
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch(`${API_BASE}/recordings`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      const data = await res.json();
+      const entries = data.entries || [];
+      if (!entries.length) {
+        statusEl.textContent = "サーバーに保存された録音はまだありません。";
+        return;
+      }
+      statusEl.textContent = `${entries.length} 件の録音があります。`;
+      for (const entry of entries) renderEntry(entry, token);
+    } catch (e) {
+      statusEl.textContent = "録音の一覧を取得できませんでした。";
+    }
+  });
+
+  function renderEntry(entry, token) {
+    const div = document.createElement("div");
+    div.className = "entry";
+    const when = entry.createdAt
+      ? new Date(entry.createdAt).toLocaleString("ja-JP") : "";
+    const size = typeof entry.bytes === "number"
+      ? `${(entry.bytes / 1024 / 1024).toFixed(1)} MB` : "";
+    div.innerHTML = "";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = `${when} ${size}`;
+    div.appendChild(meta);
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.setAttribute("controlsList", "nodownload");
+    audio.preload = "none";
+    div.appendChild(audio);
+    const play = document.createElement("button");
+    play.textContent = "再生";
+    play.addEventListener("click", async () => {
+      play.disabled = true;
+      try {
+        const res = await fetch(
+          `${API_BASE}/recordings/playback?sessionId=${encodeURIComponent(entry.sessionId)}`,
+          { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error(`status ${res.status}`);
+        const { url } = await res.json();
+        audio.src = url;
+        await audio.play();
+      } catch (e) {
+        statusEl.textContent = "再生用 URL の取得に失敗しました。";
+      } finally {
+        play.disabled = false;
+      }
+    });
+    div.appendChild(play);
+    listEl.appendChild(div);
+  }
+</script>
+</body>
+</html>
