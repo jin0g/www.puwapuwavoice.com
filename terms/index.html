@@ -12,29 +12,29 @@
 
   gtag('config', 'G-2DHEEPZ87N');
 </script>
-<title>利用規約・利用規約・プライバシーポリシー｜PuwaPuwaVoice（プワプワボイス）</title>
-<meta name="description" content="PuwaPuwaVoiceの利用規約とプライバシーポリシーを掲載しています。サービスの利用条件と、ユーザーの情報の取扱いについて定めます。">
+<title>利用規約｜PuwaPuwaVoice（プワプワボイス）</title>
+<meta name="description" content="PuwaPuwaVoiceの利用規約を掲載しています。サービスの利用条件について定めます。">
 <link rel="canonical" href="https://puwapuwavoice.com/terms">
 <meta name="theme-color" content="#ff8297">
 <!-- Open Graph -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PuwaPuwaVoice">
-<meta property="og:title" content="利用規約・プライバシーポリシー｜PuwaPuwaVoice（プワプワボイス）">
-<meta property="og:description" content="PuwaPuwaVoiceの利用規約とプライバシーポリシーを掲載しています。サービスの利用条件と、ユーザーの情報の取扱いについて定めます。">
+<meta property="og:title" content="利用規約｜PuwaPuwaVoice（プワプワボイス）">
+<meta property="og:description" content="PuwaPuwaVoiceの利用規約を掲載しています。サービスの利用条件について定めます。">
 <meta property="og:url" content="https://puwapuwavoice.com/terms">
 <meta property="og:image" content="https://puwapuwavoice.com/og-image.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="利用規約・プライバシーポリシー｜PuwaPuwaVoice（プワプワボイス）">
+<meta property="og:image:alt" content="利用規約｜PuwaPuwaVoice（プワプワボイス）">
 <meta property="og:locale" content="ja_JP">
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@puwapuwavoice">
-<meta name="twitter:title" content="利用規約・プライバシーポリシー｜PuwaPuwaVoice（プワプワボイス）">
-<meta name="twitter:description" content="PuwaPuwaVoiceの利用規約とプライバシーポリシーを掲載しています。サービスの利用条件と、ユーザーの情報の取扱いについて定めます。">
+<meta name="twitter:title" content="利用規約｜PuwaPuwaVoice（プワプワボイス）">
+<meta name="twitter:description" content="PuwaPuwaVoiceの利用規約を掲載しています。サービスの利用条件について定めます。">
 <meta name="twitter:image" content="https://puwapuwavoice.com/og-image.png">
-<meta name="twitter:image:alt" content="利用規約・プライバシーポリシー｜PuwaPuwaVoice（プワプワボイス）">
+<meta name="twitter:image:alt" content="利用規約｜PuwaPuwaVoice（プワプワボイス）">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -173,11 +173,15 @@
     .brandbar .xlink{font-size:.8rem;padding:5px 13px;}
   }
 
-  .doc h1.doctitle{background:none;color:var(--ink);-webkit-text-fill-color:var(--ink);font-size:clamp(1.3rem,4vw,1.7rem);margin:52px 0 20px;}
-  .doc h1.doctitle.first{margin-top:34px;}
 </style>
 </head>
 <body>
+
+<script>
+  // 旧構成ではプライバシーポリシーを本ページ内の #privacy にも掲載していた。
+  // その URL で訪れた場合は、ポリシー専用ページ（/policy）へ誘導する。
+  if (location.hash === "#privacy") location.replace("/policy");
+</script>
 
 <header>
   <div class="wrap">
@@ -197,17 +201,9 @@
 <main class="wrap">
 
   <article class="doc glass">
-    <h1>利用規約・プライバシーポリシー</h1>
-
-    <p>本ページでは、PuwaPuwaVoiceの利用規約とプライバシーポリシーを掲載しています。</p>
-
-    <h1 class="doctitle first" id="terms">利用規約</h1>
+    <h1 id="terms">利用規約</h1>
 
     <div data-legal-doc="/terms"></div>
-
-    <h1 class="doctitle" id="privacy">プライバシーポリシー</h1>
-
-    <div data-legal-doc="/policy"></div>
   </article>
 
 </main>
@@ -222,8 +218,8 @@
 </footer>
 
 <script>
-// 利用規約・プライバシーポリシーの本文は、サーバー正本
-// （GET /v1/terms・GET /v1/policy）を実行時に取得して描画する。
+// 利用規約の本文は、サーバー正本
+// （GET /v1/terms）を実行時に取得して描画する。
 // このページに本文のコピーは持たない。取得できなかった場合は
 // 本文を表示しない（フォールバックは用意しない）。
 (function () {
