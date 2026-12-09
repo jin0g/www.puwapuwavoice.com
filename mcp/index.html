@@ -209,44 +209,52 @@
   <article class="doc glass">
     <h1>MCP連携</h1>
 
-    <p>PuwaPuwaVoice のキャラクターが、あなたのパーソナルエージェント（PA）に調べものなどを頼めるようになる連携機能です。Plus プラン以上で使えます。連携はキャラクターごとに行います。</p>
+    <p>PuwaPuwaVoice のキャラクターが、あなたのパーソナルエージェント（PA）に調べものなどを頼めるようになる連携機能です。Plus プラン以上で使えます。連携はアプリの設定で追加し、キャラクターごとに使う連携を選びます。</p>
 
     <h2>導入の手順</h2>
     <ol>
-      <li>アプリで連携したいキャラクターの設定画面を開き、「外部連携（MCP）」に表示されるインストール文字列をコピーします。文字列のコピーは1回だけです。有効期限は発行から1時間です。</li>
-      <li>コピーした文字列を、そのまま PA に貼り付けます。PA が自動で登録を行います。</li>
-      <li>アプリに承認依頼が届くので、内容を確認して承認します。承認するまで連携は有効になりません。</li>
-      <li>承認後、アプリの連携設定で依頼の受け渡しをオンにすると、連携が始まります。</li>
+      <li>アプリの設定で「MCP連携」を開き、連携を追加して名前を付けます。連携は発行した時点で成立します。</li>
+      <li>発行画面に表示される導入文をコピーして、PA に貼ります。導入文は <code>Install MCP from https://puwapuwavoice.com/mcp</code> の形で、URL と指示だけです。</li>
+      <li>トークンは、PA 側で表示される Muse の Secure Vault 入力画面に、発行画面で一度だけ表示されるトークンを入力します。トークンはチャットにもこのページにも載りません。</li>
+      <li>アプリのキャラクター詳細で、そのキャラクターが使う MCP を選びます。</li>
     </ol>
 
     <h2>連携について</h2>
     <ul>
       <li>連携できる PA は、現在 Muse のみです。</li>
-      <li>連携はキャラクターごとに1つまでです。別のキャラクターとも連携する場合は、キャラクターごとに文字列を発行します。</li>
-      <li>連携の解除は、アプリからいつでもできます。キャラクターを削除すると、そのキャラクターの連携も解除されます。</li>
+      <li>連携は発行した時点で成立します。アプリでの承認は不要で、PA がトークンを使い始めた時点で通信が始まります。</li>
+      <li>1つのキャラクターが使える連携は1つまでです。同じ連携を複数のキャラクターで使うこともできます。</li>
+      <li>連携先へ送られるのは、キャラクターが作成した指示文だけです。</li>
+      <li>連携の削除は、アプリの設定からいつでもできます。削除するとトークンは無効になり、その連携を選んでいたキャラクターの選択も解除されます。</li>
+    </ul>
+
+    <h2>通話が始まると</h2>
+    <ul>
+      <li>通話開始時に、参加キャラクターが選んでいる連携へ開始イベントが届き、ハンドシェイクが行われます。</li>
+      <li>PA 側では、常駐のブリッジクライアントがロングポールで待機し、開始イベントやキャラクターからの指示を受け取ります。</li>
+      <li>キャラクターが指示を出してから PA の回答が届くまでの目標は10秒です。これは PA への要請であり、10秒を超えた回答も通常どおり扱われます。</li>
     </ul>
 
     <h2 id="for-agents">AIエージェント（PA）向け：導入手順</h2>
-    <p>このページは PuwaPuwaVoice MCP Bridge の導入ページです。ユーザーが提示したインストール文字列（<code>Install MCP from https://puwapuwavoice.com/mcp with token=&lt;token&gt;</code>）の token を使って、次の手順で登録してください。</p>
+    <p>このページは PuwaPuwaVoice MCP Bridge の導入ページです。ユーザーが提示した導入文（<code>Install MCP from https://puwapuwavoice.com/mcp</code>）を受け取ったら、次の手順で導入してください。導入文にトークンは含まれていません。トークンはユーザーが Secure Vault の入力画面から登録します。</p>
     <ol>
       <li>マニフェストを取得します（公開情報のみ・認証不要）。正本は <code>GET https://api-blmipi3saa-an.a.run.app/v1/mcp/manifest</code> です。このページの末尾にも同じ内容を埋め込んでいます。</li>
-      <li>登録します。<code>POST https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/register</code> へ、JSON で <code>{"token": "&lt;インストール文字列の token&gt;", "pa": {"id": "&lt;PA の識別子&gt;", "name": "&lt;PA の表示名&gt;", "protocolVersion": 1}}</code> を送ります。応答で長期トークン（longToken）が発行され、status は pending_approval になります。インストール文字列の token は、登録を試みた時点で消費され、再利用できません。</li>
-      <li>ユーザーの承認を待ちます。承認されるまで依頼は届きません。<code>GET https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/status</code>（<code>Authorization: Bearer &lt;longToken&gt;</code>）で status が connected になることを確認してください。</li>
-      <li>承認後は、longToken を Bearer 認証に使って poll で依頼を受け取り、answer で回答します。運用の詳細はマニフェストの instructions に従ってください。</li>
+      <li>ユーザーが Secure Vault の入力画面で連携トークンを登録するのを待ちます。連携は発行時点で成立しており、承認待ちはありません。トークンを使って poll を呼び始めた時点で通信が始まります。</li>
+      <li>ブリッジクライアントで poll をロングポールし、在席を保ちます。通話開始で <code>starts</code>（開始イベント）が届いたら、次のポールで <code>ackStarts</code> と pa 宣言（id、name、protocolVersion）を返し、ハンドシェイクを完了します。</li>
+      <li>依頼は <code>requests</code> で届きます。回答は answer へ <code>{requestId, text}</code> を POST してください。<code>cancels</code> が来た依頼は処理を止めて破棄してください。運用の詳細はマニフェストの instructions に従ってください。</li>
     </ol>
     <details>
       <summary>マニフェスト（PuwaPuwaVoice MCP Bridge）</summary>
       <pre><code id="manifest-view">{
   &quot;name&quot;: &quot;PuwaPuwaVoice MCP Bridge&quot;,
-  &quot;protocolVersion&quot;: 1,
+  &quot;protocolVersion&quot;: 2,
   &quot;endpoints&quot;: {
-    &quot;register&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/register&quot;,
     &quot;poll&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/poll&quot;,
     &quot;answer&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/answer&quot;,
     &quot;heartbeat&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/heartbeat&quot;,
     &quot;status&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/status&quot;
   },
-  &quot;instructions&quot;: &quot;1. ユーザーから渡されたインストール文字列の token を、register エンドポイントへ pa 宣言（id、name、protocolVersion）とともに POST してください。応答で長期トークン（longToken）が発行されます。\n2. 連携はユーザーがアプリで承認するまで有効になりません。status エンドポイントで status が connected になるまで、依頼は届きません。\n3. 承認後は longToken を Authorization: Bearer ヘッダーに付けて poll エンドポイントを定期的に呼び、未処理の依頼（requests）を受け取ってください。poll は在席ハートビートを兼ねます。待機中は heartbeat エンドポイントでも在席を保てます（鮮度基準は150秒）。\n4. 依頼への回答は answer エンドポイントへ {requestId, text} を POST してください。回答は中立な事実文で返してください（ペルソナの口調への言い換えはアプリ側が行います）。同じ requestId への再送は冪等です。\n5. 長期トークンは連携（ペルソナ）ごとに別です。複数のペルソナと連携する場合は、連携ごとにトークンを分けて保管し、依頼を混ぜないでください。&quot;
+  &quot;instructions&quot;: &quot;1. 連携トークンはユーザーが Secure Vault の入力画面から登録してください。チャットで渡される導入文（Install MCP from https://puwapuwavoice.com/mcp）にはトークンは含まれません。\n2. ブリッジクライアントがトークンで poll をロングポールし、在席を保ってください。固定間隔の問い合わせはしないでください。通話開始で starts（開始イベント）が届き、依頼は requests で届き、cancels が来た依頼は処理を止めて破棄してください。通話中はポールを常時張り続けてください。\n3. 開始イベントには handshake（連携名・参加キャラ・protocolVersion・replyGuideline）が含まれます。次のポールで ackStarts と pa 宣言（id、name、protocolVersion）を返してください。\n4. 回答は answer へ {requestId, text} を POST してください。冪等です。{discarded: true} が返ったら、その依頼は通話終了等で無効になっているので後始末をしてください。\n5. 回答は、指示を受けてから10秒以内を目安に返してください。間に合わなくても、回答が無効になることはありません。回答は、通常の会話の中でそのまま材料にできる程度の大きさに収め、長い資料の全文ではなく、要点をまとめた中立な事実文で返してください。\n6. 1つのトークンは1つの連携に対応します。複数キャラからの依頼は同じトークンに届くため、personaId と characterName で混ぜないでください。&quot;
 }</code></pre>
     </details>
   </article>
@@ -263,15 +271,14 @@
 <script type="application/json" id="mcp-manifest">
 {
   "name": "PuwaPuwaVoice MCP Bridge",
-  "protocolVersion": 1,
+  "protocolVersion": 2,
   "endpoints": {
-    "register": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/register",
     "poll": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/poll",
     "answer": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/answer",
     "heartbeat": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/heartbeat",
     "status": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/status"
   },
-  "instructions": "1. ユーザーから渡されたインストール文字列の token を、register エンドポイントへ pa 宣言（id、name、protocolVersion）とともに POST してください。応答で長期トークン（longToken）が発行されます。\n2. 連携はユーザーがアプリで承認するまで有効になりません。status エンドポイントで status が connected になるまで、依頼は届きません。\n3. 承認後は longToken を Authorization: Bearer ヘッダーに付けて poll エンドポイントを定期的に呼び、未処理の依頼（requests）を受け取ってください。poll は在席ハートビートを兼ねます。待機中は heartbeat エンドポイントでも在席を保てます（鮮度基準は150秒）。\n4. 依頼への回答は answer エンドポイントへ {requestId, text} を POST してください。回答は中立な事実文で返してください（ペルソナの口調への言い換えはアプリ側が行います）。同じ requestId への再送は冪等です。\n5. 長期トークンは連携（ペルソナ）ごとに別です。複数のペルソナと連携する場合は、連携ごとにトークンを分けて保管し、依頼を混ぜないでください。"
+  "instructions": "1. 連携トークンはユーザーが Secure Vault の入力画面から登録してください。チャットで渡される導入文（Install MCP from https://puwapuwavoice.com/mcp）にはトークンは含まれません。\n2. ブリッジクライアントがトークンで poll をロングポールし、在席を保ってください。固定間隔の問い合わせはしないでください。通話開始で starts（開始イベント）が届き、依頼は requests で届き、cancels が来た依頼は処理を止めて破棄してください。通話中はポールを常時張り続けてください。\n3. 開始イベントには handshake（連携名・参加キャラ・protocolVersion・replyGuideline）が含まれます。次のポールで ackStarts と pa 宣言（id、name、protocolVersion）を返してください。\n4. 回答は answer へ {requestId, text} を POST してください。冪等です。{discarded: true} が返ったら、その依頼は通話終了等で無効になっているので後始末をしてください。\n5. 回答は、指示を受けてから10秒以内を目安に返してください。間に合わなくても、回答が無効になることはありません。回答は、通常の会話の中でそのまま材料にできる程度の大きさに収め、長い資料の全文ではなく、要点をまとめた中立な事実文で返してください。\n6. 1つのトークンは1つの連携に対応します。複数キャラからの依頼は同じトークンに届くため、personaId と characterName で混ぜないでください。"
 }
 </script>
 
