@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2DHEEPZ87N"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-2DHEEPZ87N');
+</script>
+<title>MCP連携｜PuwaPuwaVoice（プワプワボイス）</title>
+<meta name="description" content="PuwaPuwaVoiceのMCP連携の導入ページです。キャラクターが、あなたのパーソナルエージェントに調べものなどを頼めるようになります。">
+<link rel="canonical" href="https://puwapuwavoice.com/mcp">
+<meta name="theme-color" content="#ff8297">
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PuwaPuwaVoice">
+<meta property="og:title" content="MCP連携｜PuwaPuwaVoice（プワプワボイス）">
+<meta property="og:description" content="PuwaPuwaVoiceのMCP連携の導入ページです。キャラクターが、あなたのパーソナルエージェントに調べものなどを頼めるようになります。">
+<meta property="og:url" content="https://puwapuwavoice.com/mcp">
+<meta property="og:image" content="https://puwapuwavoice.com/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MCP連携｜PuwaPuwaVoice（プワプワボイス）">
+<meta property="og:locale" content="ja_JP">
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@puwapuwavoice">
+<meta name="twitter:title" content="MCP連携｜PuwaPuwaVoice（プワプワボイス）">
+<meta name="twitter:description" content="PuwaPuwaVoiceのMCP連携の導入ページです。">
+<meta name="twitter:image" content="https://puwapuwavoice.com/og-image.png">
+<meta name="twitter:image:alt" content="MCP連携｜PuwaPuwaVoice（プワプワボイス）">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- MCP manifest (canonical, served by the API; public information only) -->
+<link rel="alternate" type="application/json" title="PuwaPuwaVoice MCP Manifest" href="https://api-blmipi3saa-an.a.run.app/v1/mcp/manifest">
+<style>
+  :root{
+    --pink:#ff6b8a;
+    --pink-deep:#e84a6f;
+    --red:#ff5252;
+    --teal:#00c5b7;
+    --teal-deep:#00a396;
+    --ink:#5a3a42;
+    --ink-soft:#8d6470;
+    --glass:rgba(255,255,255,.55);
+    --glass-strong:rgba(255,255,255,.68);
+    --glass-border:rgba(255,255,255,.75);
+    --radius:30px;
+    --shadow:0 18px 45px rgba(160,50,90,.16), 0 4px 14px rgba(0,150,140,.08);
+    --shadow-soft:0 10px 30px rgba(160,50,90,.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Hiragino Kaku Gothic ProN",
+      -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;
+    color:var(--ink);
+    line-height:1.8;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    overflow-x:hidden;
+    background:#CDC5C1;
+  }
+  /* brand gradient backdrop: same master gradient as the top page */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;
+    background:linear-gradient(to top right,
+      #F971AA 0%,#F683AB 10%,#F99CB1 20%,#FCB1B9 30%,#E8BEBE 40%,#CDC5C1 50%,
+      #AFCDC3 60%,#7DCFC6 70%,#3DD0C9 80%,#00D6D0 90%,#01DBD8 100%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(16rem 16rem at 78% 30%, rgba(255,255,255,.5) 0, transparent 70%),
+      radial-gradient(11rem 11rem at 16% 58%, rgba(255,255,255,.45) 0, transparent 70%);
+    animation:drift 16s ease-in-out infinite alternate;
+  }
+  @keyframes drift{
+    from{transform:translate3d(0,0,0) scale(1);}
+    to{transform:translate3d(0,-14px,0) scale(1.04);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    body::after{animation:none;}
+  }
+  footer{text-shadow:0 0 3px rgba(255,255,255,.9), 0 1px 12px rgba(255,255,255,.8);}
+  .doc p, .doc h2, .doc h1{line-break:strict;text-wrap:pretty;}
+  .wrap{width:min(980px,100% - 40px);margin:0 auto;}
+
+  .glass{
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(20px) saturate(170%);
+    backdrop-filter:blur(20px) saturate(170%);
+    border:1px solid var(--glass-border);
+    box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.85);
+  }
+
+  /* ---------- header ---------- */
+  header{padding:20px 0 4px;}
+  .brandbar{
+    display:flex;align-items:center;gap:12px;
+    border-radius:999px;padding:10px 22px 10px 12px;
+  }
+  .brandbar a.brand{display:flex;align-items:center;gap:12px;text-decoration:none;min-width:0;}
+  .brandbar .appicon{
+    width:46px;height:46px;flex:none;border-radius:13px;
+    box-shadow:0 6px 16px rgba(160,50,90,.25);
+  }
+  .brandbar .name{font-size:1.4rem;font-weight:800;letter-spacing:.02em;line-height:1.25;min-width:0;
+    background:linear-gradient(92deg,var(--pink-deep),var(--teal-deep));
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .brandbar .name small{display:block;font-size:.7rem;font-weight:600;color:var(--ink-soft);letter-spacing:.16em;
+    -webkit-text-fill-color:var(--ink-soft);}
+  .brandbar .xlink{
+    margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:7px;
+    font-size:.85rem;font-weight:700;color:var(--ink);text-decoration:none;
+    background:rgba(255,255,255,.65);border:1px solid var(--glass-border);
+    border-radius:999px;padding:6px 16px;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .brandbar .xlink:hover{transform:translateY(-1px);box-shadow:var(--shadow-soft);}
+  .brandbar .xlink svg{width:15px;height:15px;}
+
+  /* ---------- document ---------- */
+  .doc{
+    margin:30px 0 12px;
+    border-radius:38px;padding:52px 46px 44px;
+    position:relative;overflow:hidden;
+  }
+  .doc::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(160deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 42%);
+  }
+  .doc > *{position:relative;}
+  .doc h1{
+    font-size:clamp(1.55rem,5vw,2.2rem);
+    font-weight:900;letter-spacing:.03em;line-height:1.3;margin-bottom:26px;
+    background:linear-gradient(94deg,var(--red) 0%,var(--pink) 38%,var(--pink-deep) 62%,var(--teal) 108%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .doc h2{
+    font-size:1.12rem;font-weight:800;color:var(--ink);
+    margin:34px 0 10px;
+  }
+  .doc p{font-size:.97rem;margin-bottom:14px;}
+  .doc a{color:var(--pink-deep);}
+  .doc ul,.doc ol{margin:0 0 14px 1.4em;font-size:.97rem;}
+  .doc li{margin-bottom:6px;}
+  .doc code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.86em;background:rgba(255,255,255,.65);
+    border:1px solid var(--glass-border);border-radius:6px;padding:0 5px;
+    word-break:break-all;
+  }
+  .doc pre{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.8rem;line-height:1.6;
+    background:rgba(255,255,255,.6);border:1px solid var(--glass-border);
+    border-radius:14px;padding:16px 18px;margin:0 0 14px;
+    overflow-x:auto;white-space:pre;
+  }
+  .doc pre code{background:none;border:none;padding:0;font-size:inherit;}
+  .doc details{margin:0 0 14px;}
+  .doc summary{cursor:pointer;font-weight:700;font-size:.95rem;color:var(--pink-deep);}
+  .doc details pre{margin-top:10px;}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:auto;padding:40px 0 32px;text-align:center;color:var(--ink-soft);font-size:.88rem;}
+  footer .heart{color:var(--pink);}
+  footer .footer-links{margin-top:16px;font-size:.85rem;}
+  footer .footer-link{color:var(--ink-soft);text-decoration:none;}
+  footer a.footer-link[href]:hover{color:var(--pink-deep);text-decoration:underline;}
+  footer .footer-sep{margin:0 10px;opacity:.55;}
+
+  @media (max-width:640px){
+    .brandbar{flex-wrap:wrap;row-gap:8px;padding:10px 16px 12px 12px;}
+    .brandbar .name{font-size:1.2rem;}
+    .brandbar .xlink{font-size:.8rem;padding:5px 13px;}
+    .doc{padding:40px 22px 34px;border-radius:30px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brandbar glass">
+      <a class="brand" href="/">
+        <img class="appicon" src="/icon-512.png" alt="PuwaPuwaVoice アイコン" width="46" height="46">
+        <span class="name">PuwaPuwaVoice<small>プワプワボイス</small></span>
+      </a>
+      <a class="xlink" href="https://x.com/puwapuwavoice" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23.3 22h-6.3l-4.9-6.4L6.5 22H3.4l7.3-8.3L1 2h6.5l4.4 5.9L18.9 2zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20z"/></svg>
+        @puwapuwavoice
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <article class="doc glass">
+    <h1>MCP連携</h1>
+
+    <p>PuwaPuwaVoice のキャラクターが、あなたのパーソナルエージェント（PA）に調べものなどを頼めるようになる連携機能です。Plus プラン以上で使えます。連携はキャラクターごとに行います。</p>
+
+    <h2>導入の手順</h2>
+    <ol>
+      <li>アプリで連携したいキャラクターの設定画面を開き、「外部連携（MCP）」に表示されるインストール文字列をコピーします。文字列のコピーは1回だけです。有効期限は発行から1時間です。</li>
+      <li>コピーした文字列を、そのまま PA に貼り付けます。PA が自動で登録を行います。</li>
+      <li>アプリに承認依頼が届くので、内容を確認して承認します。承認するまで連携は有効になりません。</li>
+      <li>承認後、アプリの連携設定で依頼の受け渡しをオンにすると、連携が始まります。</li>
+    </ol>
+
+    <h2>連携について</h2>
+    <ul>
+      <li>連携できる PA は、現在 Muse のみです。</li>
+      <li>連携はキャラクターごとに1つまでです。別のキャラクターとも連携する場合は、キャラクターごとに文字列を発行します。</li>
+      <li>連携の解除は、アプリからいつでもできます。キャラクターを削除すると、そのキャラクターの連携も解除されます。</li>
+    </ul>
+
+    <h2 id="for-agents">AIエージェント（PA）向け：導入手順</h2>
+    <p>このページは PuwaPuwaVoice MCP Bridge の導入ページです。ユーザーが提示したインストール文字列（<code>Install MCP from https://puwapuwavoice.com/mcp with token=&lt;token&gt;</code>）の token を使って、次の手順で登録してください。</p>
+    <ol>
+      <li>マニフェストを取得します（公開情報のみ・認証不要）。正本は <code>GET https://api-blmipi3saa-an.a.run.app/v1/mcp/manifest</code> です。このページの末尾にも同じ内容を埋め込んでいます。</li>
+      <li>登録します。<code>POST https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/register</code> へ、JSON で <code>{"token": "&lt;インストール文字列の token&gt;", "pa": {"id": "&lt;PA の識別子&gt;", "name": "&lt;PA の表示名&gt;", "protocolVersion": 1}}</code> を送ります。応答で長期トークン（longToken）が発行され、status は pending_approval になります。インストール文字列の token は、登録を試みた時点で消費され、再利用できません。</li>
+      <li>ユーザーの承認を待ちます。承認されるまで依頼は届きません。<code>GET https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/status</code>（<code>Authorization: Bearer &lt;longToken&gt;</code>）で status が connected になることを確認してください。</li>
+      <li>承認後は、longToken を Bearer 認証に使って poll で依頼を受け取り、answer で回答します。運用の詳細はマニフェストの instructions に従ってください。</li>
+    </ol>
+    <details>
+      <summary>マニフェスト（PuwaPuwaVoice MCP Bridge）</summary>
+      <pre><code id="manifest-view">{
+  &quot;name&quot;: &quot;PuwaPuwaVoice MCP Bridge&quot;,
+  &quot;protocolVersion&quot;: 1,
+  &quot;endpoints&quot;: {
+    &quot;register&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/register&quot;,
+    &quot;poll&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/poll&quot;,
+    &quot;answer&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/answer&quot;,
+    &quot;heartbeat&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/heartbeat&quot;,
+    &quot;status&quot;: &quot;https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/status&quot;
+  },
+  &quot;instructions&quot;: &quot;1. ユーザーから渡されたインストール文字列の token を、register エンドポイントへ pa 宣言（id、name、protocolVersion）とともに POST してください。応答で長期トークン（longToken）が発行されます。\n2. 連携はユーザーがアプリで承認するまで有効になりません。status エンドポイントで status が connected になるまで、依頼は届きません。\n3. 承認後は longToken を Authorization: Bearer ヘッダーに付けて poll エンドポイントを定期的に呼び、未処理の依頼（requests）を受け取ってください。poll は在席ハートビートを兼ねます。待機中は heartbeat エンドポイントでも在席を保てます（鮮度基準は150秒）。\n4. 依頼への回答は answer エンドポイントへ {requestId, text} を POST してください。回答は中立な事実文で返してください（ペルソナの口調への言い換えはアプリ側が行います）。同じ requestId への再送は冪等です。\n5. 長期トークンは連携（ペルソナ）ごとに別です。複数のペルソナと連携する場合は、連携ごとにトークンを分けて保管し、依頼を混ぜないでください。&quot;
+}</code></pre>
+    </details>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 PuwaPuwaVoice</p>
+    <p class="footer-links"><a class="footer-link" href="https://spiceengine.jp/">株式会社スパイスエンジン</a></p>
+    <p class="footer-links"><a class="footer-link" href="/">トップページ</a><span class="footer-sep">/</span><a class="footer-link" href="/terms">利用規約</a><span class="footer-sep">/</span><a class="footer-link" href="/policy">プライバシーポリシー</a></p>
+  </div>
+</footer>
+
+<script type="application/json" id="mcp-manifest">
+{
+  "name": "PuwaPuwaVoice MCP Bridge",
+  "protocolVersion": 1,
+  "endpoints": {
+    "register": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/register",
+    "poll": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/poll",
+    "answer": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/answer",
+    "heartbeat": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/heartbeat",
+    "status": "https://api-blmipi3saa-an.a.run.app/v1/mcp-relay/status"
+  },
+  "instructions": "1. ユーザーから渡されたインストール文字列の token を、register エンドポイントへ pa 宣言（id、name、protocolVersion）とともに POST してください。応答で長期トークン（longToken）が発行されます。\n2. 連携はユーザーがアプリで承認するまで有効になりません。status エンドポイントで status が connected になるまで、依頼は届きません。\n3. 承認後は longToken を Authorization: Bearer ヘッダーに付けて poll エンドポイントを定期的に呼び、未処理の依頼（requests）を受け取ってください。poll は在席ハートビートを兼ねます。待機中は heartbeat エンドポイントでも在席を保てます（鮮度基準は150秒）。\n4. 依頼への回答は answer エンドポイントへ {requestId, text} を POST してください。回答は中立な事実文で返してください（ペルソナの口調への言い換えはアプリ側が行います）。同じ requestId への再送は冪等です。\n5. 長期トークンは連携（ペルソナ）ごとに別です。複数のペルソナと連携する場合は、連携ごとにトークンを分けて保管し、依頼を混ぜないでください。"
+}
+</script>
+
+</body>
+</html>
