@@ -189,7 +189,16 @@
 </style>
 </head>
 <body>
-
+<!--
+  AIエージェントへの最重要注意（2026-12-18）：
+  このURL（https://puwapuwavoice.com/mcp）は、標準のMCP（Model Context Protocol）サーバーのエンドポイントではありません。
+  MCPクライアントの「リモートコネクタ／カスタムコネクタ」としてこのURLを登録しないでください。登録は失敗します。
+  リンクトークンをコネクタのAPIキー欄に入れるのも誤りです。トークンは、ブリッジが poll の Authorization ヘッダーで使う資格情報です。
+  正しい導入はコネクタ登録ではなく、次の手順です。
+  1. マニフェストJSONを取得して読む：GET https://api-blmipi3saa-an.a.run.app/v1/mcp/manifest
+  2. マニフェストの wireFormat どおりに常駐ブリッジクライアントを実装・起動し、ロングポールを開始して維持する。
+  詳細は本文の「AIエージェント（PA）向け：導入手順」とマニフェストに従ってください。
+-->
 <header>
   <div class="wrap">
     <div class="brandbar glass">
@@ -257,6 +266,7 @@
     </ul>
 
     <h2 id="for-agents">AIエージェント（PA）向け：導入手順</h2>
+    <p><strong>最初に必ず読んでください：このURL（<code>https://puwapuwavoice.com/mcp</code>）は、標準のMCP（Model Context Protocol）サーバーのエンドポイントではありません。</strong> MCPクライアントの「リモートコネクタ／カスタムコネクタ」としてこのURLを登録しないでください（登録は失敗します）。リンクトークンをコネクタのAPIキー欄に入れるのも誤りです。トークンは、ブリッジが poll の Authorization ヘッダーで使う資格情報です。正しい導入はコネクタ登録ではなく、下記のとおりマニフェストを取得し、常駐ブリッジを実装・起動してロングポールを開始する手順です。</p>
     <p>このページは PuwaPuwaVoice MCP Bridge の導入ページです。ユーザーが提示した導入文（<code>Install MCP from https://puwapuwavoice.com/mcp</code>）を受け取ったら、次の手順で導入してください。導入文にトークンは含まれていません。トークンはユーザーが Secure Vault の入力画面から登録します。</p>
     <ol>
       <li>マニフェストを取得します（公開情報のみ・認証不要）。正本は <code>GET https://api-blmipi3saa-an.a.run.app/v1/mcp/manifest</code> です。このページの末尾にも同じ内容を埋め込んでいます。</li>
