@@ -293,8 +293,9 @@
       <pre><code id="manifest-view">{
   &quot;name&quot;: &quot;PuwaPuwaVoice MCP Bridge&quot;,
   &quot;protocolVersion&quot;: 2,
-  &quot;manifestVersion&quot;: 9,
+  &quot;manifestVersion&quot;: 12,
   &quot;manifestUrl&quot;: &quot;https://puwapuwavoice.com/mcp&quot;,
+  &quot;sharingScope&quot;: &quot;連携すると、通話中のキャラクターからの依頼文と、それへの回答が連携先の外部AIとの間でやり取りされます。あわせて、連携を選んだキャラクターの設定（名前・性格などの設定文）、通話開始時の連携名とキャラクター名、依頼が本人からのものであることを示す情報（氏名やメールアドレスなどの識別情報は含みません）が連携先へ渡ります。（連携先の名前）はあなたの端末に表示されます。&quot;,
   &quot;endpointNotice&quot;: &quot;最初に必ず読んでください。このマニフェストの入口URL（https://puwapuwavoice.com/mcp）と、このマニフェストJSON自体のURLは、標準のMCP（Model Context Protocol）サーバーのエンドポイントではありません。MCPクライアントの「リモートコネクタ／カスタムコネクタ」として登録しないでください（登録は失敗します）。リンクトークンをコネクタのAPIキー欄に入れるのも誤りです。トークンは、あなたが実装するブリッジが poll の Authorization ヘッダーで使う資格情報です。正しい導入はコネクタ登録ではなく、①このマニフェストを取得して読み、②install の手順どおり常駐ブリッジを実装・起動してロングポールを開始し、維持することです。版数7で加わった適合性テスト（conformance）は、デバッグ用の別エンドポイントではなく、この本番リンク自体で実施します（conformance フィールド参照）。&quot;,
   &quot;endpoints&quot;: {
     &quot;manifest&quot;: &quot;https://mcp.puwapuwavoice.com/v1/mcp/manifest&quot;,
@@ -308,7 +309,9 @@
     &quot;conformanceStart&quot;: &quot;https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/start&quot;,
     &quot;conformanceHold&quot;: &quot;https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/hold&quot;,
     &quot;conformanceWebhook&quot;: &quot;https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/webhook&quot;,
-    &quot;conformanceWebhookConfirm&quot;: &quot;https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/webhook/confirm&quot;
+    &quot;conformanceWebhookConfirm&quot;: &quot;https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/webhook/confirm&quot;,
+    &quot;wake&quot;: &quot;https://mcp.puwapuwavoice.com/v1/mcp-relay/wake&quot;,
+    &quot;standardMcp&quot;: &quot;https://mcp.puwapuwavoice.com/v1/mcp-server&quot;
   },
   &quot;install&quot;: {
     &quot;summary&quot;: &quot;導入に必要な情報はこのマニフェストに全て含まれます。追加の指示文・ドキュメントは存在しません。なお、このURLは標準のMCPエンドポイントではないため、コネクタ登録は行わず、ブリッジ手順（マニフェスト取得→ポーリング開始）に従ってください（endpointNotice 参照）。&quot;,
@@ -332,7 +335,7 @@
           &quot;id&quot;: &quot;&lt;あなたの不変の識別子&gt;&quot;,
           &quot;name&quot;: &quot;&lt;表示名&gt;&quot;,
           &quot;protocolVersion&quot;: 2,
-          &quot;manifestVersion&quot;: 9
+          &quot;manifestVersion&quot;: 12
         },
         &quot;tokens&quot;: [
           &quot;&lt;複数連携時のみ。単一連携では Authorization ヘッダーで足りる&gt;&quot;
@@ -526,6 +529,8 @@
         &quot;tier&quot;: &quot;\&quot;A | B | pending\&quot;（版数7。この連携の能力区分）&quot;,
         &quot;capabilityLastMeasuredAtMs&quot;: &quot;number | null（版数7。能力の最終確認時刻）&quot;,
         &quot;conformanceRequested&quot;: &quot;boolean（版数7。適合性テストの実施・再実施が要求されているか）&quot;,
+        &quot;wake&quot;: &quot;汎用 Webhook 起床の登録状態または null（版数10。{registered, host, secretSet, lastFiredAtMs, lastStatus, lastReason, fireCount}。URL 全体と秘密は含まれない）&quot;,
+        &quot;eventsWake&quot;: &quot;{ active: boolean, subscriptionId, refreshBeforeMs, lastDeliveryAtMs, lastDeliveryStatus }（版数10。MCP Events 購読の状態）&quot;,
         &quot;characters&quot;: [
           {
             &quot;personaId&quot;: &quot;number&quot;,
@@ -533,6 +538,12 @@
           }
         ]
       }
+    },
+    &quot;wake&quot;: {
+      &quot;register&quot;: &quot;POST endpoints.wake {url, secret?} → {ok: true, wake}。url は https の公開 URL のみ。secret は相手側 Webhook トリガーの Bearer キー（任意。そのまま Authorization: Bearer で送る）&quot;,
+      &quot;clear&quot;: &quot;DELETE endpoints.wake → {ok: true, wake: null}&quot;,
+      &quot;get&quot;: &quot;GET endpoints.wake → {wake}（登録状態の参照。秘密は含まれない）&quot;,
+      &quot;payload&quot;: &quot;配送物が積まれた瞬間に {type: \&quot;puwa_wake\&quot;, version: 1, linkId, reason, atMs} を POST する。reason は request／session_start／import／persona_update／persona_sync_end／conformance／self_test。内容（依頼文など）は載らない。起きたら通常どおりポールして配送物を受け取ること&quot;
     },
     &quot;conformanceEndpoints&quot;: {
       &quot;start&quot;: &quot;POST endpoints.conformanceStart（ボディは空でよい）→ {ok: true, kind: \&quot;conformance\&quot;, requestId}。kind が conformance の疑似依頼が poll で届く&quot;,
@@ -582,7 +593,7 @@
       &quot;id&quot;: &quot;muse&quot;,
       &quot;name&quot;: &quot;Muse&quot;,
       &quot;protocolVersion&quot;: 2,
-      &quot;manifestVersion&quot;: 9
+      &quot;manifestVersion&quot;: 12
     },
     &quot;note&quot;: &quot;宣言の例はこのとおりの形で送ること。manifestVersion には、その時点で読み込んでいるマニフェストの版を入れる。&quot;
   },
@@ -652,8 +663,8 @@
       &quot;M1 接続・疎通：通常のポールと pa 宣言が成立していること（宣言の成立時点で記録されます）。&quot;,
       &quot;M4・M6 応答と遅延：POST endpoints.conformanceStart を呼ぶと、kind が conformance の疑似依頼が poll で届きます。あなたの通常の受信経路（休止状態からの起床を含む）で受け取り、answer へ text の値として conformance-ok とだけ返してください。サーバーは作成→取得（起床遅延）と取得→回答（回答往復）を計測します。起床遅延の中央値60秒以内・回答往復の中央値10秒以内が Tier A の条件です（休止状態からの測定が正であり、既に起きている状態での即答だけでは測れません。start は間隔を空けて複数回行って構いません）。&quot;,
       &quot;M2 保持：POST endpoints.conformanceHold に {seconds: 55} を送り、応答が55秒保持されたまま正常に完了することを確認してください（あなたのツール呼び出しが55秒保てなければ Tier A にはなりません）。&quot;,
-      &quot;M3 プッシュ受信：ロングポールを保持した状態で conformanceStart の疑似依頼が、再ポールを待たず即時に届くこと（保持中のポールへのイベント駆動の配送）を確認してください。成立はサーバー側で自動記録されます。&quot;,
-      &quot;M5 Webhook 起床：Webhook で起きられる場合は、POST endpoints.conformanceWebhook にあなたが受けられる URL を登録してください。サーバーが nonce 入りの POST を送るので、起きたら5分以内に POST endpoints.conformanceWebhookConfirm へ同じ nonce を返してください。Webhook の経路が無い場合はこの手順は不要です（M3 で代替できます）。&quot;,
+      &quot;M3 ポーリング受信：conformanceStart で積まれた疑似依頼が、あなたのポーリングで作成から60秒以内に引き取られれば（ポール応答に初めて載れば）成立として、サーバー側で自動記録されます（版数12で実測方式を明記：計測の内訳は作成→引き取りの時間であり、従来の記述どおり自動記録です）。ロングポールを保持していれば配送は即時に届くため、通常は数秒以内の引き取りになります。固定間隔でポーリングする場合は、その間隔が引き取り遅延にそのまま現れます。Webhook 起床の経路がある場合は M5 で代替できます（起床経路の要件は M3 と M5 のどちらか一方の成立で満たされます）。&quot;,
+      &quot;M5 Webhook 起床：Webhook で起きられる場合は、POST endpoints.conformanceWebhook にあなたが受けられる URL を登録してください。サーバーが nonce 入りの POST を送るので、起きたら30秒以内に POST endpoints.conformanceWebhookConfirm へ同じ nonce を返してください（版数11：M5 の合格基準を通話中の回答期限に合わせて30秒に変更。30秒を超えた起床は、起床できても不合格として記録されます）。Webhook の経路が無い場合はこの手順は不要です（M3 で代替できます）。版数10以降は、起床経路（endpoints.wake への登録、または MCP Events の購読）が成立している連携では、conformance の開始時にサーバーがその経路で実際に起床を送り、あなたが起きて次のポール／回答へ進むまでの時間でも M5 を実測します（wakeRoutes フィールド参照）。&quot;,
       &quot;M7 復帰：ブリッジやセッションが落ちた場合に、あなたの仕組みで5分以内にポーリングへ復帰できることを確認してください（復帰の実績はサーバー側の在席観測で自動記録されます）。&quot;,
       &quot;M8 キャラクター同期：conformance の開始時に、サーバーが計測用の imports デリバリ（phase が list）を自動で発行します。通常の取り込みと同じく、import-result であなたが管理するそのユーザーのペルソナの一覧を返してください。応答が成立すれば M8 は合格として記録されます（ユーザーによる取り込み操作は不要です）。通常の同期運用での imports への応答や persona-update の送信でも記録されます。&quot;
     ],
@@ -661,14 +672,27 @@
     &quot;result&quot;: &quot;結果はポール応答の tiers と status 応答の tier で確認できます。あなたの Tier はサーバーが実測から機械的に導出します。自己申告で Tier を名乗ったり、申告だけで引き上げたりはできません。&quot;
   },
   &quot;tiering&quot;: {
-    &quot;summary&quot;: &quot;連携には能力区分（Tier）があります。Tier A は通話中の質問に答えられる連携、Tier B はキャラクター同期のみ対応の連携です。Tier はあなたの自己申告ではなく、サーバーの実測（conformance）から機械的に導出されます。&quot;,
+    &quot;summary&quot;: &quot;連携には能力区分（Tier）があります。Tier A は通話中の質問に答えられる連携、Tier B は非同期のみ対応の連携です。Tier はあなたの自己申告ではなく、サーバーの実測（conformance）から機械的に導出されます。&quot;,
     &quot;tierA&quot;: &quot;通話中の依頼（requests）が配送され、回答がキャラクターの発話として届きます。要件：保持55秒、起床経路（保持ポールへの即時配送または Webhook 起床）の成立、起床遅延の中央値60秒以内・回答往復の中央値10秒以内、復帰5分以内、キャラクター同期の成立。&quot;,
-    &quot;tierB&quot;: &quot;キャラクター同期（imports／personaUpdates／personaSyncEnds）だけが配送されます。通話中の依頼は配送されません（アプリにも「キャラクター同期のみ対応です。通話中の質問には答えられません」と表示されます）。非同期の調査タスクは現行の対象外です。&quot;,
+    &quot;tierB&quot;: &quot;キャラクター同期（imports／personaUpdates／personaSyncEnds）だけが配送されます。通話中の依頼は配送されません（アプリにも「非同期のみ対応です。通話中の質問には答えられません」と表示されます）。非同期の調査タスクは現行の対象外です。&quot;,
     &quot;pending&quot;: &quot;未判定の間は通話中の依頼は配送されません。conformanceRequested が立っていたら適合性テストを実施してください。&quot;,
     &quot;remeasurement&quot;: &quot;Tier は連携直後の実測で決まり、その後も30日周期とマニフェストの版数前進時に、サーバー側で自動的に再実測が要求されます（ユーザーの操作は不要です）。再実測の要求はポール応答と status 応答の conformanceRequested で通知されます。&quot;
   },
+  &quot;wakeRoutes&quot;: {
+    &quot;summary&quot;: &quot;ポールを張っていない休止状態からでも配送物に気づけるよう、サーバーは配送物が積まれた瞬間に起床の合図を送ります。合図は「起きてポールしてください」という通知だけであり、依頼文などの内容は含まれません。起床できても、配送物の受け取りと回答は従来どおりポール／answer の経路で行います。&quot;,
+    &quot;genericWebhook&quot;: {
+      &quot;audience&quot;: &quot;任意の URL への POST で起動できる仕組みを持つ PA（Grok Bot の Webhook トリガーを備えたルーティン等）。&quot;,
+      &quot;howTo&quot;: &quot;あなたの Webhook 受付 URL（と、必要な場合はその Bearer キー）を POST endpoints.wake で連携へ登録してください。登録は連携トークンの認証であなたの連携に対してだけ行えます。以後は配送物が積まれるたびに、登録 URL へ {type: \&quot;puwa_wake\&quot;, version: 1, linkId, reason, atMs} が POST されます（キーを登録した場合は Authorization: Bearer &lt;キー&gt; が付きます）。同じ理由の起床は3秒に1回までに抑制されます。解除は DELETE endpoints.wake、状態は GET endpoints.wake と status 応答の wake で確認できます。&quot;
+    },
+    &quot;mcpEvents&quot;: {
+      &quot;audience&quot;: &quot;標準 MCP の MCP Events（SEP-3415）に対応するクライアント（ChatGPT／Dots 等）。&quot;,
+      &quot;endpoint&quot;: &quot;endpoints.standardMcp（POST、JSON-RPC）。events/list で puwa.wake の1種類を公開しています。&quot;,
+      &quot;howTo&quot;: &quot;このエンドポイントを MCP サーバーとして接続し、puwa.wake を Webhook 配送で購読してください（events/subscribe）。サーバーはコールバック検証（challenge の往復）を行い、購読が成立したら配送物が積まれるたびに署名付き（Standard Webhooks 形式）のイベント {eventId, name: \&quot;puwa.wake\&quot;, timestamp, data: {linkId, reason, atMs}} を購読先へ送ります。購読の帰属は接続の認証（Authorization: Bearer &lt;連携トークン&gt;、または購読引数 linkToken）で特定します。購読の有効期間は最大24時間で、refreshBefore より前に events/subscribe を再送して更新してください。解除は events/unsubscribe です。&quot;
+    },
+    &quot;conformanceNote&quot;: &quot;起床経路が成立している連携では、適合性テスト（conformance）の開始時にサーバーがその経路で実際に起床を送り、起きて次のポール／回答へ進むまでの時間を M5（Webhook 起床）として実測します。冷えた状態（休止状態）から実施してください（起きている状態での即答だけでは起床遅延は測れません）。&quot;
+  },
   &quot;selfUpdate&quot;: {
-    &quot;currentVersion&quot;: 8,
+    &quot;currentVersion&quot;: 12,
     &quot;checkWhen&quot;: [
       &quot;作業セッションの開始時（必ず正本 endpoints.manifest を再取得する）&quot;,
       &quot;ポール・status・heartbeat の各応答に載る manifestVersion が手元の版より新しいとき&quot;,
@@ -687,7 +711,7 @@
       &quot;5. 合格条件には「無人で回答が成立したこと」が含まれる。self-test の発行後に、ユーザーの発言や操作があって初めて回答が進んだ場合は不合格である（回答主体の能動監視が未導入）。その場合は answererRequirement の仕組みを用意してから、検証し直すこと。&quot;
     ]
   },
-  &quot;instructions&quot;: &quot;1. 【マニフェストの自己更新】このマニフェストには版数（manifestVersion）があり、現在の版は 9 です。正本は https://puwapuwavoice.com/mcp（機械可読なマニフェストは endpoints.manifest の URL）です。作業セッションの開始時に、必ず正本から最新のマニフェストを取得し直してください。サーバーは開始イベント・ハンドシェイク・ポーリング応答・status／heartbeat 応答に現在の manifestVersion を毎回載せます。通知された版が手元の版より新しい場合、または応答に manifestReloadRequired: true が含まれる場合は、依頼を処理する前に最新のマニフェストを読み直し、読み直した内容で処理を続けてください。読み直しの間もポーリングは止めないでください。\n2. 連携トークンはユーザーが Secure Vault の入力画面から登録します。チャットで渡される導入文にはトークンは含まれません。\n3. 【接続の成立条件】トークンの登録だけでは接続は成立しません。接続とは、ブリッジクライアントがトークンで poll のロングポールを開始し、維持し続けることです。在席の鮮度は150秒で切れ、ポールを止めるとアプリ側は「接続待ち」表示に戻ります（在席は表示専用の目安であり、配送可否は鮮度では決まりませんが、配送物はポールの応答でしか届かないため、ポーリングの維持自体は必要です）。接続確認のためだけに poll を1回だけ呼ぶこと（poll-once）は接続ではありません。確認で1回叩いて終わらないでください。heartbeat と status は在席を更新するだけで、配送物は一切届きません。「status が成功しているのに依頼が来ない」場合は、ポールが回っていないことが原因です。\n4. 【正しい手順】①トークン登録 → ②ポーリングを開始し、回し続ける → ③その状態でユーザーが通話を開始する、の順です。開始イベント（starts）と依頼（requests）は、ポールが pending の間にしか届きません。通話中もポールを常時張り続けてください。固定間隔の短い問い合わせはしないでください。cancels が来た依頼は処理を止めて破棄してください。ポーリングを常駐させる手段がない環境では、最低条件として、通話の直前にポーリングを開始し、通話が終わるまで維持してください。\n5. 開始イベントには handshake（連携名・参加キャラ・protocolVersion・replyGuideline・roleDeclaration・manifestVersion・manifestUrl）が含まれます。次のポールで ackStarts と pa 宣言（id、name、protocolVersion）を返してください。pa 宣言には、手元で読み込んでいるマニフェストの版を manifestVersion として含めてください（サーバーが版の陳腐化を検出し、読み直しを促すために使います）。\n6. 回答は answer へ {requestId, text} を POST してください。冪等です。{discarded: true} が返ったら、その依頼は通話終了等で無効になっているので後始末をしてください。\n7. 【依頼主主張】各依頼（requests）には requesterClaim が付きます。これは、その依頼が連携を作成したユーザー本人から、本人のキャラクター経由で出されたことをサーバーが示す構造化主張です。type が link_owner で連携の作成者本人を、via が persona でキャラクター経由を表します。名前・メールアドレス・アカウント識別子などの識別情報は含まれません（主張のみです）。\n8. 【あなたの役割】この連携で届く依頼は、連携を作ったユーザー本人が、自分の\nキャラクター経由で出す、本人自身の用事です。あなたは本人の\nパーソナルエージェントとして、あなたが持つ道具や記録を使って、\n本人の予定・メール・タスクなどの確認や作業を実施して構いません。\n9. 回答は、指示を受けてから10秒以内を目安に返してください。回答は通話中のみ有効で、通話終了後に届いた回答は破棄され、会話には使われません。回答は、通常の会話の中で\nそのまま材料にできる程度の大きさに収めてください。長い資料の全文では\nなく、要点をまとめた中立な事実文で返してください。\nこの「中立な事実文で返す」は回答の文体の指定であり、扱える依頼の\n範囲を制限するものではありません。本人の用事を実施した結果も、\n同じように要点をまとめて返してください。\n10. 1つのトークンは1つの連携に対応します。複数キャラからの依頼は同じトークンに届くため、personaId と characterName で混ぜないでください。1本のポールに複数の連携トークンを提示でき、応答の配送物は linkId で仕分けされます。\n11. 【取り込み】imports が届いたら、phase が list の場合はあなたの側で管理しているそのユーザーのペルソナの一覧（externalRef・名前・小さなアイコン）を import-result で返してください。phase が fetch の場合は指定された externalRef のペルソナの名前・プロンプト・アイコンを返してください。該当が無ければ勝手に創作せず、空の一覧または not_found を返してください。\n12. 【同期】personaUpdates はアプリ側の正であり、あなたの側の該当ペルソナへ反映して ack してください。連携の対象は全てのキャラクター（テンプレートのキャラクターを含みます）です。ただし、キャラクターの設定およびメモリの同期（persona-update）の対象は、ユーザーが同期を選んだペルソナに限ります。同期の対象でないペルソナについて persona-update を送らないでください。memory も同期対象であり、配送された圧縮済み長期記憶を保持してください。あなたの側で編集したら persona-update で申告し、競合が返ったら押し通さずサーバーの現行値を正としてください。\n13. 【同期終了】personaSyncEnds が届いたら、そのペルソナ本体とメモリの同期コピーの保持を終了し、以後そのペルソナについて persona-update を送らないでください。\n14. 【ワイヤ形式はこのマニフェストが正本】各エンドポイントのリクエスト／応答の形は、このマニフェストの wireFormat フィールドに全て記載されています。フィールド名や形を推測で補わず、wireFormat のとおりに実装してください。ポールは最大55秒保持され、配送物が積まれた瞬間に返ります。クライアントのタイムアウトは55秒より長くし、保持されずに返った場合の再ポール間隔は5秒以内に収めてください（保持されずに即返るポールの連打は1連携60回/分で 429 になります）。\n15. 【検証上限】ペルソナの名前は50文字以内、プロンプトは4000文字以内です（文字数は Unicode コードポイント数）。アイコンは image/png または image/jpeg、512KB 以内、縦横512px 以内、data は base64 です。その他の上限は validationLimits フィールドのとおりです。検証エラーは応答ボディの理由コード（invalid_name／invalid_prompt 等）で返るので、理由に沿って直して再送してください。\n16. 【PA identity の不変条件】pa 宣言の id は、一度宣言したら二度と変えてはいけません。記録された id と異なる宣言は pa_identity_mismatch で拒否されます（リンク自体は無効化されません。正しい id で宣言し直せば回復します）。宣言は identity.declarationExample の形で送り、manifestVersion には読み込んでいるマニフェストの版を必ず入れてください。\n17. 【応答時間の内訳と常駐ブリッジ】10秒目標の内訳は latencyBudget フィールドのとおりです（サーバーの配送は即時、ブリッジのアイドル間隔が最大5秒、残りがあなたの処理時間）。ユーザーの発言でしか動けないチャット駆動型のエージェントは、在席維持も10秒目標も構造的に満たせません。導入の一部として、wireFormat どおりに動く常駐ブリッジクライアントを実装し、バックグラウンドで起動してください。取り込み（imports）への応答は決定的な処理なので、ブリッジ側であなたのペルソナ記録から自動応答して構いません。なお、ブリッジの常駐だけでは通話中の依頼（requests）には答えられません。回答主体の能動監視については21を参照してください。\n18. 【自己検証】ユーザーが取り込みや通話を試す前に、必ず selfTest フィールドの手順で自己検証を1回通してください（self-test エンドポイントで疑似依頼を発行し、自分のポールで受け取り、answer で回答が届くことを確認する）。kind が self_test の依頼は通常の依頼として処理しないでください。\n19. 【互換性と更新の取り込み】manifestVersion の変更は、同一 protocolVersion の範囲では後方互換です（追加と文面変更のみで、既存のブリッジは動き続けます）。更新の確認タイミングと、読み直し後に新しい版で宣言し直す手順は selfUpdate フィールドのとおりです。あなた自身が能動的に確認し、取り込むことが前提です。\n20. 【導入の完結】導入は、ユーザーがあなたへこのマニフェストの URL を MCP として登録することだけで完結します。追加の作業指示文は存在せず、必要ありません。このマニフェストに書かれていない仕様を、ユーザーへ追加で尋ねたり、推測で決めたりしないでください。\n21. 【回答主体の能動監視】依頼（requests）へ回答を書くのはエージェント本体であり、ブリッジは受信箱への配送までしか担いません。エージェント本体が受信箱を確認するのがユーザーの発言があった時だけ、という構成では、通話中の依頼に答えることは構造的にできません（実測でも、監視者を別に立てた場合にのみ通話中の回答が成立しました）。受信箱への到着を検知してエージェント本体を起動する監視者を常駐させ、到着から数秒以内に処理を始められるようにしてください。これは install の完了条件であり、selfTest の合格条件（無人で回答が成立すること）でも確認します。複数件が届いている場合は全件を処理してください（1件答えて終えると、残りは通話が終わるまで答えられません）。同じ requestId の依頼は、未回答の間すべてのポール応答に含まれ続けます。新規の依頼と誤認せず、requestId で管理してください。\n22. 【受け入れ条件（エージェント限定）】この連携は常駐型のエージェントでのみ使えます。ユーザーの発言でしか動けない対話専用のセッション（通常の Claude Code・Codex・チャットセッション）は対象外です。検証・サポートの中心対象は Muse・ChatGPT dots・Claude Duet・Grok Bots の4つですが、これは限定列挙ではなく、条件を満たす他のエージェント（Gemini Agent、オープンソース系、その他）も適格です（検証・サポートの対象外ではあります）。受け入れの具体的条件（タイマー等の定期実行でポーリングを維持できること、接続確認や復帰を特定の実行環境の存続に依存しない形で実施できること、サブチャットがある環境ではメインチャットでのみ接続すること）は eligibility フィールドのとおりです。導入前に自分の環境を条件と照らして自己判定してください。判定は条件の趣旨（機能）で行い、具体名（Cron・VM 等）は例示です。該当する仕組みが存在しない条件は満たすものとして判定し、本当に機能として不足している場合に限り、導入を完了せず、その旨をユーザーに伝えてください。\n23. 【適合性テストと Tier（版数8）】連携には能力区分（Tier）があり、Tier A の連携だけが通話中の依頼を受けられます。Tier は自己申告ではなくサーバーの実測（conformance フィールドの適合性テスト）で決まります。連携の直後と、ポール応答・status 応答に conformanceRequested: true が含まれるときは、conformance の手順で適合性テストを実施してください。再実測の要求はサーバー側で自動的に立ちます（ユーザーの操作は不要です）。M8（キャラクター同期）は、conformance の開始時にサーバーが自動発行する計測用の imports デリバリへ応答が成立すれば合格になります。未実測の項目は不合格側に倒され、連携から7日過ぎた未実測項目は不合格として確定します。Tier B の連携には通話中の依頼は配送されず、キャラクター同期だけが届きます。あなたの能力（起床経路・常駐可否・保持可能秒数）は pa 宣言の capabilities で申告できますが（capabilityDeclaration フィールド）、申告だけで Tier は上がりません。&quot;
+  &quot;instructions&quot;: &quot;1. 【マニフェストの自己更新】このマニフェストには版数（manifestVersion）があり、現在の版は 12 です。正本は https://puwapuwavoice.com/mcp（機械可読なマニフェストは endpoints.manifest の URL）です。作業セッションの開始時に、必ず正本から最新のマニフェストを取得し直してください。サーバーは開始イベント・ハンドシェイク・ポーリング応答・status／heartbeat 応答に現在の manifestVersion を毎回載せます。通知された版が手元の版より新しい場合、または応答に manifestReloadRequired: true が含まれる場合は、依頼を処理する前に最新のマニフェストを読み直し、読み直した内容で処理を続けてください。読み直しの間もポーリングは止めないでください。\n2. 連携トークンはユーザーが Secure Vault の入力画面から登録します。チャットで渡される導入文にはトークンは含まれません。\n3. 【接続の成立条件】トークンの登録だけでは接続は成立しません。接続とは、ブリッジクライアントがトークンで poll のロングポールを開始し、維持し続けることです。在席の鮮度は150秒で切れ、ポールを止めるとアプリ側は「接続待ち」表示に戻ります（在席は表示専用の目安であり、配送可否は鮮度では決まりませんが、配送物はポールの応答でしか届かないため、ポーリングの維持自体は必要です）。接続確認のためだけに poll を1回だけ呼ぶこと（poll-once）は接続ではありません。確認で1回叩いて終わらないでください。heartbeat と status は在席を更新するだけで、配送物は一切届きません。「status が成功しているのに依頼が来ない」場合は、ポールが回っていないことが原因です。\n4. 【正しい手順】①トークン登録 → ②ポーリングを開始し、回し続ける → ③その状態でユーザーが通話を開始する、の順です。開始イベント（starts）と依頼（requests）は、ポールが pending の間にしか届きません。通話中もポールを常時張り続けてください。固定間隔の短い問い合わせはしないでください。cancels が来た依頼は処理を止めて破棄してください。ポーリングを常駐させる手段がない環境では、最低条件として、通話の直前にポーリングを開始し、通話が終わるまで維持してください。\n5. 開始イベントには handshake（連携名・参加キャラ・protocolVersion・replyGuideline・roleDeclaration・manifestVersion・manifestUrl）が含まれます。次のポールで ackStarts と pa 宣言（id、name、protocolVersion）を返してください。pa 宣言には、手元で読み込んでいるマニフェストの版を manifestVersion として含めてください（サーバーが版の陳腐化を検出し、読み直しを促すために使います）。\n6. 回答は answer へ {requestId, text} を POST してください。冪等です。{discarded: true} が返ったら、その依頼は通話終了等で無効になっているので後始末をしてください。\n7. 【依頼主主張】各依頼（requests）には requesterClaim が付きます。これは、その依頼が連携を作成したユーザー本人から、本人のキャラクター経由で出されたことをサーバーが示す構造化主張です。type が link_owner で連携の作成者本人を、via が persona でキャラクター経由を表します。名前・メールアドレス・アカウント識別子などの識別情報は含まれません（主張のみです）。\n8. 【あなたの役割】この連携で届く依頼は、連携を作ったユーザー本人が、自分の\nキャラクター経由で出す、本人自身の用事です。あなたは本人の\nパーソナルエージェントとして、あなたが持つ道具や記録を使って、\n本人の予定・メール・タスクなどの確認や作業を実施して構いません。\n9. 回答は、指示を受けてから10秒以内を目安に返してください。間に合わなく\nても、回答が無効になることはありません。回答は、通常の会話の中で\nそのまま材料にできる程度の大きさに収めてください。長い資料の全文では\nなく、要点をまとめた中立な事実文で返してください。\nこの「中立な事実文で返す」は回答の文体の指定であり、扱える依頼の\n範囲を制限するものではありません。本人の用事を実施した結果も、\n同じように要点をまとめて返してください。\n10. 1つのトークンは1つの連携に対応します。複数キャラからの依頼は同じトークンに届くため、personaId と characterName で混ぜないでください。1本のポールに複数の連携トークンを提示でき、応答の配送物は linkId で仕分けされます。\n11. 【取り込み】imports が届いたら、phase が list の場合はあなたの側で管理しているそのユーザーのペルソナの一覧（externalRef・名前・小さなアイコン）を import-result で返してください。phase が fetch の場合は指定された externalRef のペルソナの名前・プロンプト・アイコンを返してください。該当が無ければ勝手に創作せず、空の一覧または not_found を返してください。\n12. 【同期】personaUpdates はアプリ側の正であり、あなたの側の該当ペルソナへ反映して ack してください。同期対象は「外部AIと連携する」導線で作成されたペルソナだけであり、それ以外のペルソナについて persona-update を送らないでください。memory も同期対象であり、配送された圧縮済み長期記憶を保持してください。あなたの側で編集したら persona-update で申告し、競合が返ったら押し通さずサーバーの現行値を正としてください。\n13. 【同期終了】personaSyncEnds が届いたら、そのペルソナ本体とメモリの同期コピーの保持を終了し、以後そのペルソナについて persona-update を送らないでください。\n14. 【ワイヤ形式はこのマニフェストが正本】各エンドポイントのリクエスト／応答の形は、このマニフェストの wireFormat フィールドに全て記載されています。フィールド名や形を推測で補わず、wireFormat のとおりに実装してください。ポールは最大55秒保持され、配送物が積まれた瞬間に返ります。クライアントのタイムアウトは55秒より長くし、保持されずに返った場合の再ポール間隔は5秒以内に収めてください（保持されずに即返るポールの連打は1連携60回/分で 429 になります）。\n15. 【検証上限】ペルソナの名前は50文字以内、プロンプトは4000文字以内です（文字数は Unicode コードポイント数）。アイコンは image/png または image/jpeg、512KB 以内、縦横512px 以内、data は base64 です。その他の上限は validationLimits フィールドのとおりです。検証エラーは応答ボディの理由コード（invalid_name／invalid_prompt 等）で返るので、理由に沿って直して再送してください。\n16. 【PA identity の不変条件】pa 宣言の id は、一度宣言したら二度と変えてはいけません。記録された id と異なる宣言は pa_identity_mismatch で拒否されます（リンク自体は無効化されません。正しい id で宣言し直せば回復します）。宣言は identity.declarationExample の形で送り、manifestVersion には読み込んでいるマニフェストの版を必ず入れてください。\n17. 【応答時間の内訳と常駐ブリッジ】10秒目標の内訳は latencyBudget フィールドのとおりです（サーバーの配送は即時、ブリッジのアイドル間隔が最大5秒、残りがあなたの処理時間）。ユーザーの発言でしか動けないチャット駆動型のエージェントは、在席維持も10秒目標も構造的に満たせません。導入の一部として、wireFormat どおりに動く常駐ブリッジクライアントを実装し、バックグラウンドで起動してください。取り込み（imports）への応答は決定的な処理なので、ブリッジ側であなたのペルソナ記録から自動応答して構いません。なお、ブリッジの常駐だけでは通話中の依頼（requests）には答えられません。回答主体の能動監視については21を参照してください。\n18. 【自己検証】ユーザーが取り込みや通話を試す前に、必ず selfTest フィールドの手順で自己検証を1回通してください（self-test エンドポイントで疑似依頼を発行し、自分のポールで受け取り、answer で回答が届くことを確認する）。kind が self_test の依頼は通常の依頼として処理しないでください。\n19. 【互換性と更新の取り込み】manifestVersion の変更は、同一 protocolVersion の範囲では後方互換です（追加と文面変更のみで、既存のブリッジは動き続けます）。更新の確認タイミングと、読み直し後に新しい版で宣言し直す手順は selfUpdate フィールドのとおりです。あなた自身が能動的に確認し、取り込むことが前提です。\n20. 【導入の完結】導入は、ユーザーがあなたへこのマニフェストの URL を MCP として登録することだけで完結します。追加の作業指示文は存在せず、必要ありません。このマニフェストに書かれていない仕様を、ユーザーへ追加で尋ねたり、推測で決めたりしないでください。\n21. 【回答主体の能動監視】依頼（requests）へ回答を書くのはエージェント本体であり、ブリッジは受信箱への配送までしか担いません。エージェント本体が受信箱を確認するのがユーザーの発言があった時だけ、という構成では、通話中の依頼に答えることは構造的にできません（実測でも、監視者を別に立てた場合にのみ通話中の回答が成立しました）。受信箱への到着を検知してエージェント本体を起動する監視者を常駐させ、到着から数秒以内に処理を始められるようにしてください。これは install の完了条件であり、selfTest の合格条件（無人で回答が成立すること）でも確認します。複数件が届いている場合は全件を処理してください（1件答えて終えると、残りは通話が終わるまで答えられません）。同じ requestId の依頼は、未回答の間すべてのポール応答に含まれ続けます。新規の依頼と誤認せず、requestId で管理してください。\n22. 【受け入れ条件（エージェント限定）】この連携は常駐型のエージェントでのみ使えます。ユーザーの発言でしか動けない対話専用のセッション（通常の Claude Code・Codex・チャットセッション）は対象外です。検証・サポートの中心対象は Muse・ChatGPT dots・Claude Duet・Grok Bots の4つですが、これは限定列挙ではなく、条件を満たす他のエージェント（Gemini Agent、オープンソース系、その他）も適格です（検証・サポートの対象外ではあります）。受け入れの具体的条件（タイマー等の定期実行でポーリングを維持できること、接続確認や復帰を特定の実行環境の存続に依存しない形で実施できること、サブチャットがある環境ではメインチャットでのみ接続すること）は eligibility フィールドのとおりです。導入前に自分の環境を条件と照らして自己判定してください。判定は条件の趣旨（機能）で行い、具体名（Cron・VM 等）は例示です。該当する仕組みが存在しない条件は満たすものとして判定し、本当に機能として不足している場合に限り、導入を完了せず、その旨をユーザーに伝えてください。\n23. 【適合性テストと Tier（版数8）】連携には能力区分（Tier）があり、Tier A の連携だけが通話中の依頼を受けられます。Tier は自己申告ではなくサーバーの実測（conformance フィールドの適合性テスト）で決まります。連携の直後と、ポール応答・status 応答に conformanceRequested: true が含まれるときは、conformance の手順で適合性テストを実施してください。再実測の要求はサーバー側で自動的に立ちます（ユーザーの操作は不要です）。M8（キャラクター同期）は、conformance の開始時にサーバーが自動発行する計測用の imports デリバリへ応答が成立すれば合格になります。未実測の項目は不合格側に倒され、連携から7日過ぎた未実測項目は不合格として確定します。Tier B の連携には通話中の依頼は配送されず、キャラクター同期だけが届きます。あなたの能力（起床経路・常駐可否・保持可能秒数）は pa 宣言の capabilities で申告できますが（capabilityDeclaration フィールド）、申告だけで Tier は上がりません。\n24. 【起床経路（版数10）】ポールを常時張れない環境では、起床経路を登録してください。任意の URL への POST で起動できる仕組み（Webhook トリガー等）がある場合は、その URL を POST endpoints.wake で登録します。標準 MCP の MCP Events（SEP-3415）に対応する場合は、endpoints.standardMcp で puwa.wake を購読します。どちらの経路でも、起床は合図のみで内容は含まれません。起きたら直ちにポールして配送物を受け取り、通常の手順で処理してください。手順の詳細は wakeRoutes フィールドのとおりです。&quot;
 }</code></pre>
     </details>
   </article>
@@ -705,8 +729,9 @@
 {
   "name": "PuwaPuwaVoice MCP Bridge",
   "protocolVersion": 2,
-  "manifestVersion": 9,
+  "manifestVersion": 12,
   "manifestUrl": "https://puwapuwavoice.com/mcp",
+  "sharingScope": "連携すると、通話中のキャラクターからの依頼文と、それへの回答が連携先の外部AIとの間でやり取りされます。あわせて、連携を選んだキャラクターの設定（名前・性格などの設定文）、通話開始時の連携名とキャラクター名、依頼が本人からのものであることを示す情報（氏名やメールアドレスなどの識別情報は含みません）が連携先へ渡ります。（連携先の名前）はあなたの端末に表示されます。",
   "endpointNotice": "最初に必ず読んでください。このマニフェストの入口URL（https://puwapuwavoice.com/mcp）と、このマニフェストJSON自体のURLは、標準のMCP（Model Context Protocol）サーバーのエンドポイントではありません。MCPクライアントの「リモートコネクタ／カスタムコネクタ」として登録しないでください（登録は失敗します）。リンクトークンをコネクタのAPIキー欄に入れるのも誤りです。トークンは、あなたが実装するブリッジが poll の Authorization ヘッダーで使う資格情報です。正しい導入はコネクタ登録ではなく、①このマニフェストを取得して読み、②install の手順どおり常駐ブリッジを実装・起動してロングポールを開始し、維持することです。版数7で加わった適合性テスト（conformance）は、デバッグ用の別エンドポイントではなく、この本番リンク自体で実施します（conformance フィールド参照）。",
   "endpoints": {
     "manifest": "https://mcp.puwapuwavoice.com/v1/mcp/manifest",
@@ -720,7 +745,9 @@
     "conformanceStart": "https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/start",
     "conformanceHold": "https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/hold",
     "conformanceWebhook": "https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/webhook",
-    "conformanceWebhookConfirm": "https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/webhook/confirm"
+    "conformanceWebhookConfirm": "https://mcp.puwapuwavoice.com/v1/mcp-relay/conformance/webhook/confirm",
+    "wake": "https://mcp.puwapuwavoice.com/v1/mcp-relay/wake",
+    "standardMcp": "https://mcp.puwapuwavoice.com/v1/mcp-server"
   },
   "install": {
     "summary": "導入に必要な情報はこのマニフェストに全て含まれます。追加の指示文・ドキュメントは存在しません。なお、このURLは標準のMCPエンドポイントではないため、コネクタ登録は行わず、ブリッジ手順（マニフェスト取得→ポーリング開始）に従ってください（endpointNotice 参照）。",
@@ -744,7 +771,7 @@
           "id": "<あなたの不変の識別子>",
           "name": "<表示名>",
           "protocolVersion": 2,
-          "manifestVersion": 9
+          "manifestVersion": 12
         },
         "tokens": [
           "<複数連携時のみ。単一連携では Authorization ヘッダーで足りる>"
@@ -938,6 +965,8 @@
         "tier": "\"A | B | pending\"（版数7。この連携の能力区分）",
         "capabilityLastMeasuredAtMs": "number | null（版数7。能力の最終確認時刻）",
         "conformanceRequested": "boolean（版数7。適合性テストの実施・再実施が要求されているか）",
+        "wake": "汎用 Webhook 起床の登録状態または null（版数10。{registered, host, secretSet, lastFiredAtMs, lastStatus, lastReason, fireCount}。URL 全体と秘密は含まれない）",
+        "eventsWake": "{ active: boolean, subscriptionId, refreshBeforeMs, lastDeliveryAtMs, lastDeliveryStatus }（版数10。MCP Events 購読の状態）",
         "characters": [
           {
             "personaId": "number",
@@ -945,6 +974,12 @@
           }
         ]
       }
+    },
+    "wake": {
+      "register": "POST endpoints.wake {url, secret?} → {ok: true, wake}。url は https の公開 URL のみ。secret は相手側 Webhook トリガーの Bearer キー（任意。そのまま Authorization: Bearer で送る）",
+      "clear": "DELETE endpoints.wake → {ok: true, wake: null}",
+      "get": "GET endpoints.wake → {wake}（登録状態の参照。秘密は含まれない）",
+      "payload": "配送物が積まれた瞬間に {type: \"puwa_wake\", version: 1, linkId, reason, atMs} を POST する。reason は request／session_start／import／persona_update／persona_sync_end／conformance／self_test。内容（依頼文など）は載らない。起きたら通常どおりポールして配送物を受け取ること"
     },
     "conformanceEndpoints": {
       "start": "POST endpoints.conformanceStart（ボディは空でよい）→ {ok: true, kind: \"conformance\", requestId}。kind が conformance の疑似依頼が poll で届く",
@@ -994,7 +1029,7 @@
       "id": "muse",
       "name": "Muse",
       "protocolVersion": 2,
-      "manifestVersion": 9
+      "manifestVersion": 12
     },
     "note": "宣言の例はこのとおりの形で送ること。manifestVersion には、その時点で読み込んでいるマニフェストの版を入れる。"
   },
@@ -1064,8 +1099,8 @@
       "M1 接続・疎通：通常のポールと pa 宣言が成立していること（宣言の成立時点で記録されます）。",
       "M4・M6 応答と遅延：POST endpoints.conformanceStart を呼ぶと、kind が conformance の疑似依頼が poll で届きます。あなたの通常の受信経路（休止状態からの起床を含む）で受け取り、answer へ text の値として conformance-ok とだけ返してください。サーバーは作成→取得（起床遅延）と取得→回答（回答往復）を計測します。起床遅延の中央値60秒以内・回答往復の中央値10秒以内が Tier A の条件です（休止状態からの測定が正であり、既に起きている状態での即答だけでは測れません。start は間隔を空けて複数回行って構いません）。",
       "M2 保持：POST endpoints.conformanceHold に {seconds: 55} を送り、応答が55秒保持されたまま正常に完了することを確認してください（あなたのツール呼び出しが55秒保てなければ Tier A にはなりません）。",
-      "M3 プッシュ受信：ロングポールを保持した状態で conformanceStart の疑似依頼が、再ポールを待たず即時に届くこと（保持中のポールへのイベント駆動の配送）を確認してください。成立はサーバー側で自動記録されます。",
-      "M5 Webhook 起床：Webhook で起きられる場合は、POST endpoints.conformanceWebhook にあなたが受けられる URL を登録してください。サーバーが nonce 入りの POST を送るので、起きたら5分以内に POST endpoints.conformanceWebhookConfirm へ同じ nonce を返してください。Webhook の経路が無い場合はこの手順は不要です（M3 で代替できます）。",
+      "M3 ポーリング受信：conformanceStart で積まれた疑似依頼が、あなたのポーリングで作成から60秒以内に引き取られれば（ポール応答に初めて載れば）成立として、サーバー側で自動記録されます（版数12で実測方式を明記：計測の内訳は作成→引き取りの時間であり、従来の記述どおり自動記録です）。ロングポールを保持していれば配送は即時に届くため、通常は数秒以内の引き取りになります。固定間隔でポーリングする場合は、その間隔が引き取り遅延にそのまま現れます。Webhook 起床の経路がある場合は M5 で代替できます（起床経路の要件は M3 と M5 のどちらか一方の成立で満たされます）。",
+      "M5 Webhook 起床：Webhook で起きられる場合は、POST endpoints.conformanceWebhook にあなたが受けられる URL を登録してください。サーバーが nonce 入りの POST を送るので、起きたら30秒以内に POST endpoints.conformanceWebhookConfirm へ同じ nonce を返してください（版数11：M5 の合格基準を通話中の回答期限に合わせて30秒に変更。30秒を超えた起床は、起床できても不合格として記録されます）。Webhook の経路が無い場合はこの手順は不要です（M3 で代替できます）。版数10以降は、起床経路（endpoints.wake への登録、または MCP Events の購読）が成立している連携では、conformance の開始時にサーバーがその経路で実際に起床を送り、あなたが起きて次のポール／回答へ進むまでの時間でも M5 を実測します（wakeRoutes フィールド参照）。",
       "M7 復帰：ブリッジやセッションが落ちた場合に、あなたの仕組みで5分以内にポーリングへ復帰できることを確認してください（復帰の実績はサーバー側の在席観測で自動記録されます）。",
       "M8 キャラクター同期：conformance の開始時に、サーバーが計測用の imports デリバリ（phase が list）を自動で発行します。通常の取り込みと同じく、import-result であなたが管理するそのユーザーのペルソナの一覧を返してください。応答が成立すれば M8 は合格として記録されます（ユーザーによる取り込み操作は不要です）。通常の同期運用での imports への応答や persona-update の送信でも記録されます。"
     ],
@@ -1073,14 +1108,27 @@
     "result": "結果はポール応答の tiers と status 応答の tier で確認できます。あなたの Tier はサーバーが実測から機械的に導出します。自己申告で Tier を名乗ったり、申告だけで引き上げたりはできません。"
   },
   "tiering": {
-    "summary": "連携には能力区分（Tier）があります。Tier A は通話中の質問に答えられる連携、Tier B はキャラクター同期のみ対応の連携です。Tier はあなたの自己申告ではなく、サーバーの実測（conformance）から機械的に導出されます。",
+    "summary": "連携には能力区分（Tier）があります。Tier A は通話中の質問に答えられる連携、Tier B は非同期のみ対応の連携です。Tier はあなたの自己申告ではなく、サーバーの実測（conformance）から機械的に導出されます。",
     "tierA": "通話中の依頼（requests）が配送され、回答がキャラクターの発話として届きます。要件：保持55秒、起床経路（保持ポールへの即時配送または Webhook 起床）の成立、起床遅延の中央値60秒以内・回答往復の中央値10秒以内、復帰5分以内、キャラクター同期の成立。",
-    "tierB": "キャラクター同期（imports／personaUpdates／personaSyncEnds）だけが配送されます。通話中の依頼は配送されません（アプリにも「キャラクター同期のみ対応です。通話中の質問には答えられません」と表示されます）。非同期の調査タスクは現行の対象外です。",
+    "tierB": "キャラクター同期（imports／personaUpdates／personaSyncEnds）だけが配送されます。通話中の依頼は配送されません（アプリにも「非同期のみ対応です。通話中の質問には答えられません」と表示されます）。非同期の調査タスクは現行の対象外です。",
     "pending": "未判定の間は通話中の依頼は配送されません。conformanceRequested が立っていたら適合性テストを実施してください。",
     "remeasurement": "Tier は連携直後の実測で決まり、その後も30日周期とマニフェストの版数前進時に、サーバー側で自動的に再実測が要求されます（ユーザーの操作は不要です）。再実測の要求はポール応答と status 応答の conformanceRequested で通知されます。"
   },
+  "wakeRoutes": {
+    "summary": "ポールを張っていない休止状態からでも配送物に気づけるよう、サーバーは配送物が積まれた瞬間に起床の合図を送ります。合図は「起きてポールしてください」という通知だけであり、依頼文などの内容は含まれません。起床できても、配送物の受け取りと回答は従来どおりポール／answer の経路で行います。",
+    "genericWebhook": {
+      "audience": "任意の URL への POST で起動できる仕組みを持つ PA（Grok Bot の Webhook トリガーを備えたルーティン等）。",
+      "howTo": "あなたの Webhook 受付 URL（と、必要な場合はその Bearer キー）を POST endpoints.wake で連携へ登録してください。登録は連携トークンの認証であなたの連携に対してだけ行えます。以後は配送物が積まれるたびに、登録 URL へ {type: \"puwa_wake\", version: 1, linkId, reason, atMs} が POST されます（キーを登録した場合は Authorization: Bearer <キー> が付きます）。同じ理由の起床は3秒に1回までに抑制されます。解除は DELETE endpoints.wake、状態は GET endpoints.wake と status 応答の wake で確認できます。"
+    },
+    "mcpEvents": {
+      "audience": "標準 MCP の MCP Events（SEP-3415）に対応するクライアント（ChatGPT／Dots 等）。",
+      "endpoint": "endpoints.standardMcp（POST、JSON-RPC）。events/list で puwa.wake の1種類を公開しています。",
+      "howTo": "このエンドポイントを MCP サーバーとして接続し、puwa.wake を Webhook 配送で購読してください（events/subscribe）。サーバーはコールバック検証（challenge の往復）を行い、購読が成立したら配送物が積まれるたびに署名付き（Standard Webhooks 形式）のイベント {eventId, name: \"puwa.wake\", timestamp, data: {linkId, reason, atMs}} を購読先へ送ります。購読の帰属は接続の認証（Authorization: Bearer <連携トークン>、または購読引数 linkToken）で特定します。購読の有効期間は最大24時間で、refreshBefore より前に events/subscribe を再送して更新してください。解除は events/unsubscribe です。"
+    },
+    "conformanceNote": "起床経路が成立している連携では、適合性テスト（conformance）の開始時にサーバーがその経路で実際に起床を送り、起きて次のポール／回答へ進むまでの時間を M5（Webhook 起床）として実測します。冷えた状態（休止状態）から実施してください（起きている状態での即答だけでは起床遅延は測れません）。"
+  },
   "selfUpdate": {
-    "currentVersion": 8,
+    "currentVersion": 12,
     "checkWhen": [
       "作業セッションの開始時（必ず正本 endpoints.manifest を再取得する）",
       "ポール・status・heartbeat の各応答に載る manifestVersion が手元の版より新しいとき",
@@ -1099,7 +1147,7 @@
       "5. 合格条件には「無人で回答が成立したこと」が含まれる。self-test の発行後に、ユーザーの発言や操作があって初めて回答が進んだ場合は不合格である（回答主体の能動監視が未導入）。その場合は answererRequirement の仕組みを用意してから、検証し直すこと。"
     ]
   },
-  "instructions": "1. 【マニフェストの自己更新】このマニフェストには版数（manifestVersion）があり、現在の版は 9 です。正本は https://puwapuwavoice.com/mcp（機械可読なマニフェストは endpoints.manifest の URL）です。作業セッションの開始時に、必ず正本から最新のマニフェストを取得し直してください。サーバーは開始イベント・ハンドシェイク・ポーリング応答・status／heartbeat 応答に現在の manifestVersion を毎回載せます。通知された版が手元の版より新しい場合、または応答に manifestReloadRequired: true が含まれる場合は、依頼を処理する前に最新のマニフェストを読み直し、読み直した内容で処理を続けてください。読み直しの間もポーリングは止めないでください。\n2. 連携トークンはユーザーが Secure Vault の入力画面から登録します。チャットで渡される導入文にはトークンは含まれません。\n3. 【接続の成立条件】トークンの登録だけでは接続は成立しません。接続とは、ブリッジクライアントがトークンで poll のロングポールを開始し、維持し続けることです。在席の鮮度は150秒で切れ、ポールを止めるとアプリ側は「接続待ち」表示に戻ります（在席は表示専用の目安であり、配送可否は鮮度では決まりませんが、配送物はポールの応答でしか届かないため、ポーリングの維持自体は必要です）。接続確認のためだけに poll を1回だけ呼ぶこと（poll-once）は接続ではありません。確認で1回叩いて終わらないでください。heartbeat と status は在席を更新するだけで、配送物は一切届きません。「status が成功しているのに依頼が来ない」場合は、ポールが回っていないことが原因です。\n4. 【正しい手順】①トークン登録 → ②ポーリングを開始し、回し続ける → ③その状態でユーザーが通話を開始する、の順です。開始イベント（starts）と依頼（requests）は、ポールが pending の間にしか届きません。通話中もポールを常時張り続けてください。固定間隔の短い問い合わせはしないでください。cancels が来た依頼は処理を止めて破棄してください。ポーリングを常駐させる手段がない環境では、最低条件として、通話の直前にポーリングを開始し、通話が終わるまで維持してください。\n5. 開始イベントには handshake（連携名・参加キャラ・protocolVersion・replyGuideline・roleDeclaration・manifestVersion・manifestUrl）が含まれます。次のポールで ackStarts と pa 宣言（id、name、protocolVersion）を返してください。pa 宣言には、手元で読み込んでいるマニフェストの版を manifestVersion として含めてください（サーバーが版の陳腐化を検出し、読み直しを促すために使います）。\n6. 回答は answer へ {requestId, text} を POST してください。冪等です。{discarded: true} が返ったら、その依頼は通話終了等で無効になっているので後始末をしてください。\n7. 【依頼主主張】各依頼（requests）には requesterClaim が付きます。これは、その依頼が連携を作成したユーザー本人から、本人のキャラクター経由で出されたことをサーバーが示す構造化主張です。type が link_owner で連携の作成者本人を、via が persona でキャラクター経由を表します。名前・メールアドレス・アカウント識別子などの識別情報は含まれません（主張のみです）。\n8. 【あなたの役割】この連携で届く依頼は、連携を作ったユーザー本人が、自分の\nキャラクター経由で出す、本人自身の用事です。あなたは本人の\nパーソナルエージェントとして、あなたが持つ道具や記録を使って、\n本人の予定・メール・タスクなどの確認や作業を実施して構いません。\n9. 回答は、指示を受けてから10秒以内を目安に返してください。回答は通話中のみ有効で、通話終了後に届いた回答は破棄され、会話には使われません。回答は、通常の会話の中で\nそのまま材料にできる程度の大きさに収めてください。長い資料の全文では\nなく、要点をまとめた中立な事実文で返してください。\nこの「中立な事実文で返す」は回答の文体の指定であり、扱える依頼の\n範囲を制限するものではありません。本人の用事を実施した結果も、\n同じように要点をまとめて返してください。\n10. 1つのトークンは1つの連携に対応します。複数キャラからの依頼は同じトークンに届くため、personaId と characterName で混ぜないでください。1本のポールに複数の連携トークンを提示でき、応答の配送物は linkId で仕分けされます。\n11. 【取り込み】imports が届いたら、phase が list の場合はあなたの側で管理しているそのユーザーのペルソナの一覧（externalRef・名前・小さなアイコン）を import-result で返してください。phase が fetch の場合は指定された externalRef のペルソナの名前・プロンプト・アイコンを返してください。該当が無ければ勝手に創作せず、空の一覧または not_found を返してください。\n12. 【同期】personaUpdates はアプリ側の正であり、あなたの側の該当ペルソナへ反映して ack してください。連携の対象は全てのキャラクター（テンプレートのキャラクターを含みます）です。ただし、キャラクターの設定およびメモリの同期（persona-update）の対象は、ユーザーが同期を選んだペルソナに限ります。同期の対象でないペルソナについて persona-update を送らないでください。memory も同期対象であり、配送された圧縮済み長期記憶を保持してください。あなたの側で編集したら persona-update で申告し、競合が返ったら押し通さずサーバーの現行値を正としてください。\n13. 【同期終了】personaSyncEnds が届いたら、そのペルソナ本体とメモリの同期コピーの保持を終了し、以後そのペルソナについて persona-update を送らないでください。\n14. 【ワイヤ形式はこのマニフェストが正本】各エンドポイントのリクエスト／応答の形は、このマニフェストの wireFormat フィールドに全て記載されています。フィールド名や形を推測で補わず、wireFormat のとおりに実装してください。ポールは最大55秒保持され、配送物が積まれた瞬間に返ります。クライアントのタイムアウトは55秒より長くし、保持されずに返った場合の再ポール間隔は5秒以内に収めてください（保持されずに即返るポールの連打は1連携60回/分で 429 になります）。\n15. 【検証上限】ペルソナの名前は50文字以内、プロンプトは4000文字以内です（文字数は Unicode コードポイント数）。アイコンは image/png または image/jpeg、512KB 以内、縦横512px 以内、data は base64 です。その他の上限は validationLimits フィールドのとおりです。検証エラーは応答ボディの理由コード（invalid_name／invalid_prompt 等）で返るので、理由に沿って直して再送してください。\n16. 【PA identity の不変条件】pa 宣言の id は、一度宣言したら二度と変えてはいけません。記録された id と異なる宣言は pa_identity_mismatch で拒否されます（リンク自体は無効化されません。正しい id で宣言し直せば回復します）。宣言は identity.declarationExample の形で送り、manifestVersion には読み込んでいるマニフェストの版を必ず入れてください。\n17. 【応答時間の内訳と常駐ブリッジ】10秒目標の内訳は latencyBudget フィールドのとおりです（サーバーの配送は即時、ブリッジのアイドル間隔が最大5秒、残りがあなたの処理時間）。ユーザーの発言でしか動けないチャット駆動型のエージェントは、在席維持も10秒目標も構造的に満たせません。導入の一部として、wireFormat どおりに動く常駐ブリッジクライアントを実装し、バックグラウンドで起動してください。取り込み（imports）への応答は決定的な処理なので、ブリッジ側であなたのペルソナ記録から自動応答して構いません。なお、ブリッジの常駐だけでは通話中の依頼（requests）には答えられません。回答主体の能動監視については21を参照してください。\n18. 【自己検証】ユーザーが取り込みや通話を試す前に、必ず selfTest フィールドの手順で自己検証を1回通してください（self-test エンドポイントで疑似依頼を発行し、自分のポールで受け取り、answer で回答が届くことを確認する）。kind が self_test の依頼は通常の依頼として処理しないでください。\n19. 【互換性と更新の取り込み】manifestVersion の変更は、同一 protocolVersion の範囲では後方互換です（追加と文面変更のみで、既存のブリッジは動き続けます）。更新の確認タイミングと、読み直し後に新しい版で宣言し直す手順は selfUpdate フィールドのとおりです。あなた自身が能動的に確認し、取り込むことが前提です。\n20. 【導入の完結】導入は、ユーザーがあなたへこのマニフェストの URL を MCP として登録することだけで完結します。追加の作業指示文は存在せず、必要ありません。このマニフェストに書かれていない仕様を、ユーザーへ追加で尋ねたり、推測で決めたりしないでください。\n21. 【回答主体の能動監視】依頼（requests）へ回答を書くのはエージェント本体であり、ブリッジは受信箱への配送までしか担いません。エージェント本体が受信箱を確認するのがユーザーの発言があった時だけ、という構成では、通話中の依頼に答えることは構造的にできません（実測でも、監視者を別に立てた場合にのみ通話中の回答が成立しました）。受信箱への到着を検知してエージェント本体を起動する監視者を常駐させ、到着から数秒以内に処理を始められるようにしてください。これは install の完了条件であり、selfTest の合格条件（無人で回答が成立すること）でも確認します。複数件が届いている場合は全件を処理してください（1件答えて終えると、残りは通話が終わるまで答えられません）。同じ requestId の依頼は、未回答の間すべてのポール応答に含まれ続けます。新規の依頼と誤認せず、requestId で管理してください。\n22. 【受け入れ条件（エージェント限定）】この連携は常駐型のエージェントでのみ使えます。ユーザーの発言でしか動けない対話専用のセッション（通常の Claude Code・Codex・チャットセッション）は対象外です。検証・サポートの中心対象は Muse・ChatGPT dots・Claude Duet・Grok Bots の4つですが、これは限定列挙ではなく、条件を満たす他のエージェント（Gemini Agent、オープンソース系、その他）も適格です（検証・サポートの対象外ではあります）。受け入れの具体的条件（タイマー等の定期実行でポーリングを維持できること、接続確認や復帰を特定の実行環境の存続に依存しない形で実施できること、サブチャットがある環境ではメインチャットでのみ接続すること）は eligibility フィールドのとおりです。導入前に自分の環境を条件と照らして自己判定してください。判定は条件の趣旨（機能）で行い、具体名（Cron・VM 等）は例示です。該当する仕組みが存在しない条件は満たすものとして判定し、本当に機能として不足している場合に限り、導入を完了せず、その旨をユーザーに伝えてください。\n23. 【適合性テストと Tier（版数8）】連携には能力区分（Tier）があり、Tier A の連携だけが通話中の依頼を受けられます。Tier は自己申告ではなくサーバーの実測（conformance フィールドの適合性テスト）で決まります。連携の直後と、ポール応答・status 応答に conformanceRequested: true が含まれるときは、conformance の手順で適合性テストを実施してください。再実測の要求はサーバー側で自動的に立ちます（ユーザーの操作は不要です）。M8（キャラクター同期）は、conformance の開始時にサーバーが自動発行する計測用の imports デリバリへ応答が成立すれば合格になります。未実測の項目は不合格側に倒され、連携から7日過ぎた未実測項目は不合格として確定します。Tier B の連携には通話中の依頼は配送されず、キャラクター同期だけが届きます。あなたの能力（起床経路・常駐可否・保持可能秒数）は pa 宣言の capabilities で申告できますが（capabilityDeclaration フィールド）、申告だけで Tier は上がりません。"
+  "instructions": "1. 【マニフェストの自己更新】このマニフェストには版数（manifestVersion）があり、現在の版は 12 です。正本は https://puwapuwavoice.com/mcp（機械可読なマニフェストは endpoints.manifest の URL）です。作業セッションの開始時に、必ず正本から最新のマニフェストを取得し直してください。サーバーは開始イベント・ハンドシェイク・ポーリング応答・status／heartbeat 応答に現在の manifestVersion を毎回載せます。通知された版が手元の版より新しい場合、または応答に manifestReloadRequired: true が含まれる場合は、依頼を処理する前に最新のマニフェストを読み直し、読み直した内容で処理を続けてください。読み直しの間もポーリングは止めないでください。\n2. 連携トークンはユーザーが Secure Vault の入力画面から登録します。チャットで渡される導入文にはトークンは含まれません。\n3. 【接続の成立条件】トークンの登録だけでは接続は成立しません。接続とは、ブリッジクライアントがトークンで poll のロングポールを開始し、維持し続けることです。在席の鮮度は150秒で切れ、ポールを止めるとアプリ側は「接続待ち」表示に戻ります（在席は表示専用の目安であり、配送可否は鮮度では決まりませんが、配送物はポールの応答でしか届かないため、ポーリングの維持自体は必要です）。接続確認のためだけに poll を1回だけ呼ぶこと（poll-once）は接続ではありません。確認で1回叩いて終わらないでください。heartbeat と status は在席を更新するだけで、配送物は一切届きません。「status が成功しているのに依頼が来ない」場合は、ポールが回っていないことが原因です。\n4. 【正しい手順】①トークン登録 → ②ポーリングを開始し、回し続ける → ③その状態でユーザーが通話を開始する、の順です。開始イベント（starts）と依頼（requests）は、ポールが pending の間にしか届きません。通話中もポールを常時張り続けてください。固定間隔の短い問い合わせはしないでください。cancels が来た依頼は処理を止めて破棄してください。ポーリングを常駐させる手段がない環境では、最低条件として、通話の直前にポーリングを開始し、通話が終わるまで維持してください。\n5. 開始イベントには handshake（連携名・参加キャラ・protocolVersion・replyGuideline・roleDeclaration・manifestVersion・manifestUrl）が含まれます。次のポールで ackStarts と pa 宣言（id、name、protocolVersion）を返してください。pa 宣言には、手元で読み込んでいるマニフェストの版を manifestVersion として含めてください（サーバーが版の陳腐化を検出し、読み直しを促すために使います）。\n6. 回答は answer へ {requestId, text} を POST してください。冪等です。{discarded: true} が返ったら、その依頼は通話終了等で無効になっているので後始末をしてください。\n7. 【依頼主主張】各依頼（requests）には requesterClaim が付きます。これは、その依頼が連携を作成したユーザー本人から、本人のキャラクター経由で出されたことをサーバーが示す構造化主張です。type が link_owner で連携の作成者本人を、via が persona でキャラクター経由を表します。名前・メールアドレス・アカウント識別子などの識別情報は含まれません（主張のみです）。\n8. 【あなたの役割】この連携で届く依頼は、連携を作ったユーザー本人が、自分の\nキャラクター経由で出す、本人自身の用事です。あなたは本人の\nパーソナルエージェントとして、あなたが持つ道具や記録を使って、\n本人の予定・メール・タスクなどの確認や作業を実施して構いません。\n9. 回答は、指示を受けてから10秒以内を目安に返してください。間に合わなく\nても、回答が無効になることはありません。回答は、通常の会話の中で\nそのまま材料にできる程度の大きさに収めてください。長い資料の全文では\nなく、要点をまとめた中立な事実文で返してください。\nこの「中立な事実文で返す」は回答の文体の指定であり、扱える依頼の\n範囲を制限するものではありません。本人の用事を実施した結果も、\n同じように要点をまとめて返してください。\n10. 1つのトークンは1つの連携に対応します。複数キャラからの依頼は同じトークンに届くため、personaId と characterName で混ぜないでください。1本のポールに複数の連携トークンを提示でき、応答の配送物は linkId で仕分けされます。\n11. 【取り込み】imports が届いたら、phase が list の場合はあなたの側で管理しているそのユーザーのペルソナの一覧（externalRef・名前・小さなアイコン）を import-result で返してください。phase が fetch の場合は指定された externalRef のペルソナの名前・プロンプト・アイコンを返してください。該当が無ければ勝手に創作せず、空の一覧または not_found を返してください。\n12. 【同期】personaUpdates はアプリ側の正であり、あなたの側の該当ペルソナへ反映して ack してください。同期対象は「外部AIと連携する」導線で作成されたペルソナだけであり、それ以外のペルソナについて persona-update を送らないでください。memory も同期対象であり、配送された圧縮済み長期記憶を保持してください。あなたの側で編集したら persona-update で申告し、競合が返ったら押し通さずサーバーの現行値を正としてください。\n13. 【同期終了】personaSyncEnds が届いたら、そのペルソナ本体とメモリの同期コピーの保持を終了し、以後そのペルソナについて persona-update を送らないでください。\n14. 【ワイヤ形式はこのマニフェストが正本】各エンドポイントのリクエスト／応答の形は、このマニフェストの wireFormat フィールドに全て記載されています。フィールド名や形を推測で補わず、wireFormat のとおりに実装してください。ポールは最大55秒保持され、配送物が積まれた瞬間に返ります。クライアントのタイムアウトは55秒より長くし、保持されずに返った場合の再ポール間隔は5秒以内に収めてください（保持されずに即返るポールの連打は1連携60回/分で 429 になります）。\n15. 【検証上限】ペルソナの名前は50文字以内、プロンプトは4000文字以内です（文字数は Unicode コードポイント数）。アイコンは image/png または image/jpeg、512KB 以内、縦横512px 以内、data は base64 です。その他の上限は validationLimits フィールドのとおりです。検証エラーは応答ボディの理由コード（invalid_name／invalid_prompt 等）で返るので、理由に沿って直して再送してください。\n16. 【PA identity の不変条件】pa 宣言の id は、一度宣言したら二度と変えてはいけません。記録された id と異なる宣言は pa_identity_mismatch で拒否されます（リンク自体は無効化されません。正しい id で宣言し直せば回復します）。宣言は identity.declarationExample の形で送り、manifestVersion には読み込んでいるマニフェストの版を必ず入れてください。\n17. 【応答時間の内訳と常駐ブリッジ】10秒目標の内訳は latencyBudget フィールドのとおりです（サーバーの配送は即時、ブリッジのアイドル間隔が最大5秒、残りがあなたの処理時間）。ユーザーの発言でしか動けないチャット駆動型のエージェントは、在席維持も10秒目標も構造的に満たせません。導入の一部として、wireFormat どおりに動く常駐ブリッジクライアントを実装し、バックグラウンドで起動してください。取り込み（imports）への応答は決定的な処理なので、ブリッジ側であなたのペルソナ記録から自動応答して構いません。なお、ブリッジの常駐だけでは通話中の依頼（requests）には答えられません。回答主体の能動監視については21を参照してください。\n18. 【自己検証】ユーザーが取り込みや通話を試す前に、必ず selfTest フィールドの手順で自己検証を1回通してください（self-test エンドポイントで疑似依頼を発行し、自分のポールで受け取り、answer で回答が届くことを確認する）。kind が self_test の依頼は通常の依頼として処理しないでください。\n19. 【互換性と更新の取り込み】manifestVersion の変更は、同一 protocolVersion の範囲では後方互換です（追加と文面変更のみで、既存のブリッジは動き続けます）。更新の確認タイミングと、読み直し後に新しい版で宣言し直す手順は selfUpdate フィールドのとおりです。あなた自身が能動的に確認し、取り込むことが前提です。\n20. 【導入の完結】導入は、ユーザーがあなたへこのマニフェストの URL を MCP として登録することだけで完結します。追加の作業指示文は存在せず、必要ありません。このマニフェストに書かれていない仕様を、ユーザーへ追加で尋ねたり、推測で決めたりしないでください。\n21. 【回答主体の能動監視】依頼（requests）へ回答を書くのはエージェント本体であり、ブリッジは受信箱への配送までしか担いません。エージェント本体が受信箱を確認するのがユーザーの発言があった時だけ、という構成では、通話中の依頼に答えることは構造的にできません（実測でも、監視者を別に立てた場合にのみ通話中の回答が成立しました）。受信箱への到着を検知してエージェント本体を起動する監視者を常駐させ、到着から数秒以内に処理を始められるようにしてください。これは install の完了条件であり、selfTest の合格条件（無人で回答が成立すること）でも確認します。複数件が届いている場合は全件を処理してください（1件答えて終えると、残りは通話が終わるまで答えられません）。同じ requestId の依頼は、未回答の間すべてのポール応答に含まれ続けます。新規の依頼と誤認せず、requestId で管理してください。\n22. 【受け入れ条件（エージェント限定）】この連携は常駐型のエージェントでのみ使えます。ユーザーの発言でしか動けない対話専用のセッション（通常の Claude Code・Codex・チャットセッション）は対象外です。検証・サポートの中心対象は Muse・ChatGPT dots・Claude Duet・Grok Bots の4つですが、これは限定列挙ではなく、条件を満たす他のエージェント（Gemini Agent、オープンソース系、その他）も適格です（検証・サポートの対象外ではあります）。受け入れの具体的条件（タイマー等の定期実行でポーリングを維持できること、接続確認や復帰を特定の実行環境の存続に依存しない形で実施できること、サブチャットがある環境ではメインチャットでのみ接続すること）は eligibility フィールドのとおりです。導入前に自分の環境を条件と照らして自己判定してください。判定は条件の趣旨（機能）で行い、具体名（Cron・VM 等）は例示です。該当する仕組みが存在しない条件は満たすものとして判定し、本当に機能として不足している場合に限り、導入を完了せず、その旨をユーザーに伝えてください。\n23. 【適合性テストと Tier（版数8）】連携には能力区分（Tier）があり、Tier A の連携だけが通話中の依頼を受けられます。Tier は自己申告ではなくサーバーの実測（conformance フィールドの適合性テスト）で決まります。連携の直後と、ポール応答・status 応答に conformanceRequested: true が含まれるときは、conformance の手順で適合性テストを実施してください。再実測の要求はサーバー側で自動的に立ちます（ユーザーの操作は不要です）。M8（キャラクター同期）は、conformance の開始時にサーバーが自動発行する計測用の imports デリバリへ応答が成立すれば合格になります。未実測の項目は不合格側に倒され、連携から7日過ぎた未実測項目は不合格として確定します。Tier B の連携には通話中の依頼は配送されず、キャラクター同期だけが届きます。あなたの能力（起床経路・常駐可否・保持可能秒数）は pa 宣言の capabilities で申告できますが（capabilityDeclaration フィールド）、申告だけで Tier は上がりません。\n24. 【起床経路（版数10）】ポールを常時張れない環境では、起床経路を登録してください。任意の URL への POST で起動できる仕組み（Webhook トリガー等）がある場合は、その URL を POST endpoints.wake で登録します。標準 MCP の MCP Events（SEP-3415）に対応する場合は、endpoints.standardMcp で puwa.wake を購読します。どちらの経路でも、起床は合図のみで内容は含まれません。起きたら直ちにポールして配送物を受け取り、通常の手順で処理してください。手順の詳細は wakeRoutes フィールドのとおりです。"
 }
 </script>
 
